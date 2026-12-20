@@ -2,11 +2,16 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Optik Okuma">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Optik Okuma</title>
 <meta name="claude:search" content="Telefonla sınav kâğıdı okuyan optik form uygulaması. Cevap anahtarı girilir, öğrencilerin doldurduğu cevap formunun fotoğrafı çekilir, uygulama puanı ve yanlış soruları gösterir, sonuçları Excel'e aktarır. ZipGrade benzeri optik okuyucu, madde analizi ve öğrenci listesiyle eşleştirme içerir.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#06222e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
@@ -17,8 +22,16 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.1;margin:0}
 h1{font-size:clamp(28px,5vw,40px)}h2{font-size:22px;margin-bottom:12px}h3{font-size:17px;margin-bottom:8px}
-.wrap{max-width:1100px;margin:0 auto;padding:16px}
-header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;padding-top:20px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;padding-top:max(20px,env(safe-area-inset-top))}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.appacts{display:flex;gap:6px}
+.appacts button{min-height:40px;padding:6px 12px;font-size:14px}
+.appacts svg,nav svg{width:18px;height:18px;flex:none}
+nav button{gap:6px}
+.short{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
+.dev{font-weight:600;color:var(--ink)}
 header p{margin:4px 0 0;color:var(--mute)}
 .examsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 select,input,textarea,button{font:inherit;font-size:16px;color:inherit}
@@ -65,7 +78,7 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .keyin{width:100%;font-family:ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
 .note{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--chip);font-size:14px}
 .note.warn{border-left:4px solid var(--warn)}.note.bad{border-left:4px solid var(--bad)}.note.ok{border-left:4px solid var(--ok)}
-.hidden{display:none!important}
+[hidden],.hidden{display:none!important}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2.5px solid;margin-right:5px;vertical-align:-1px}
 .shot .ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -80,7 +93,29 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .dialog .card{max-width:440px;width:100%}
 footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:no-preference){button{transition:transform .08s}button:active{transform:scale(.97)}}
+@media(prefers-reduced-motion:no-preference){button,.btn{transition:transform .08s}button:active,.btn:active{transform:scale(.97)}}
+@media(max-width:800px){
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  header{flex-direction:column;align-items:stretch;gap:10px;padding-top:max(12px,env(safe-area-inset-top))}
+  header p{display:none}
+  h1{font-size:28px}
+  .examsel{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .examsel select{width:100%}
+  .appacts .lbl{display:none}
+  .appacts button{width:44px;padding:0}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;gap:0;overflow:visible;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px color-mix(in srgb,#000 8%,transparent)}
+  nav button{flex:1 1 0;flex-direction:column;gap:3px;min-height:56px;padding:4px 2px;font-size:11.5px;font-weight:600;border-radius:12px;white-space:nowrap}
+  nav button svg{width:24px;height:24px}
+  nav button[aria-selected=true]{background:transparent;color:var(--acc)}
+  .full{display:none}.short{display:inline}
+  .card{padding:14px;border-radius:16px}
+  .scanacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .scanacts .hot{grid-column:1/-1;min-height:60px;font-size:18px}
+  .scanacts .btn,.scanacts button{width:100%}
+  .shot{min-height:200px}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  #rSave,#rDiscard{flex:1;min-height:52px}
+}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -88,7 +123,12 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
 <div class="wrap">
 <header>
   <div>
-    <h1>Optik Okuma</h1>
+    <div class="hdr-top"><h1>Optik Okuma</h1>
+      <div class="appacts">
+        <button id="installBtn" class="small" title="Telefona yükle" aria-label="Uygulamayı telefona yükle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="lbl">Yükle</span></button>
+        <button id="shareBtn" class="small" title="Paylaş" aria-label="Uygulamayı paylaş"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span class="lbl">Paylaş</span></button>
+      </div>
+    </div>
     <p>Cevap formunun fotoğrafını çekin, puan hemen çıksın.</p>
   </div>
   <div class="examsel">
@@ -98,11 +138,11 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
 </header>
 
 <nav role="tablist">
-  <button role="tab" data-v="scan" aria-selected="true">Tara</button>
-  <button role="tab" data-v="results" aria-selected="false">Sonuçlar</button>
-  <button role="tab" data-v="analysis" aria-selected="false">Madde analizi</button>
-  <button role="tab" data-v="setup" aria-selected="false">Sınav ayarları</button>
-  <button role="tab" data-v="help" aria-selected="false">Form ve kullanım</button>
+  <button role="tab" data-v="scan" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/></svg><span>Tara</span></button>
+  <button role="tab" data-v="results" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Sonuçlar</span></button>
+  <button role="tab" data-v="analysis" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span class="full">Madde analizi</span><span class="short">Analiz</span></button>
+  <button role="tab" data-v="setup" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="full">Sınav ayarları</span><span class="short">Ayarlar</span></button>
+  <button role="tab" data-v="help" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/></svg><span class="full">Form ve kullanım</span><span class="short">Yardım</span></button>
 </nav>
 
 <div id="storeNote" class="note small hidden"></div>
@@ -111,7 +151,7 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
 <section id="v-scan">
   <div class="grid2">
     <div class="card">
-      <div class="row" style="margin-bottom:12px">
+      <div class="row scanacts" style="margin-bottom:12px">
         <label class="btn hot" for="cam">Fotoğraf çek</label>
         <input id="cam" type="file" accept="image/*" capture="environment" class="hidden">
         <label class="btn" for="gal">Galeriden seç</label>
@@ -262,17 +302,30 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
       </ul>
       <p class="small mute">Fotoğraflar hiçbir yere gönderilmez, okuma telefonunuzun içinde yapılır.</p>
     </div>
+    <div class="card">
+      <h2>Telefona yükle ve paylaş</h2>
+      <p>Uygulamayı ana ekrana eklerseniz kendi simgesiyle tam ekran açılır, internet olmadan da çalışır.</p>
+      <ul class="small">
+        <li><b>Android (Chrome):</b> “Yükle” düğmesine basın. Düğme çıkmazsa menüden (⋮) “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seçin.</li>
+        <li><b>iPhone (Safari):</b> alttaki paylaş simgesine, sonra “Ana Ekrana Ekle”ye dokunun.</li>
+      </ul>
+      <div class="row"><button id="installBtn2" class="pri">Telefona yükle</button><button id="shareBtn2">Uygulamayı paylaş</button></div>
+      <p class="small mute" style="margin-top:12px">Adres: alierendemir.github.io/optik-okuma</p>
+      <p class="dev" style="margin-bottom:0">Geliştiren: Ali Eren Demir</p>
+    </div>
   </div>
 </section>
 </div>
 
 <div id="dlg" class="dialog hidden" role="dialog" aria-modal="true"><div class="card"><p id="dlgText" style="margin-top:0"></p><div class="row"><button id="dlgYes" class="pri">Evet</button><button id="dlgNo">Vazgeç</button></div></div></div>
 
-<footer>Optik Okuma · 20 ve 50 soruluk A–E cevap formlarıyla çalışır</footer>
+<footer><span class="dev">Geliştiren: Ali Eren Demir</span><br>Optik Okuma · 20 ve 50 soruluk A–E cevap formlarıyla çalışır</footer>
+<div id="toast" class="toast hidden" role="status"></div>
+<div id="info" class="dialog hidden" role="dialog" aria-modal="true"><div class="card"><h3 id="infoTitle"></h3><div id="infoBody" class="small"></div><div class="row" style="margin-top:14px"><button id="infoOk" class="pri">Tamam</button></div></div></div>
 <div id="printArea"></div>
 
-<script src="omr.js?v=2"></script>
-<script src="form.js?v=2"></script>
+<script src="omr.js?v=3"></script>
+<script src="form.js?v=3"></script>
 <script>if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 <script>
 {
@@ -836,6 +889,40 @@ function renderAnalysis() {
     return `<div class="bar"><b>${i + 1}.</b><div><div class="track"><i class="${p < 0.3 ? 'lo' : ''}" style="width:${Math.round(p * 100)}%"></i></div><div class="small mute">%${Math.round(p * 100)} doğru${D !== null ? ` · ayırt edicilik ${D.toFixed(2).replace('.', ',')}` : ''}</div></div><div class="small opts">${OPTS.map((o, j) => `<span style="${o === keyA ? 'font-weight:700;color:var(--ok)' : ''}">${o}:${cnt[j]}</span>`).join(' ')} · boş:${blank}</div></div>`;
   }).join('') + (R.length < 6 ? '<p class="small mute">Ayırt edicilik en az 6 kâğıtla hesaplanır.</p>' : '');
 }
+
+// ---------- Yükle ve paylaş ----------
+const APP_URL = 'https://alierendemir.github.io/optik-okuma/';
+const inClaudeFrame = !!(window.claude && window.claude.use);
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+addEventListener('appinstalled', () => { installEvt = null; toast('Uygulama telefona yüklendi.'); syncInstall(); });
+function syncInstall() { const h = isStandalone(); $('installBtn').hidden = h; $('installBtn2').hidden = h; }
+syncInstall();
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.add('hidden'), 2600); }
+function info(title, html) { $('infoTitle').textContent = title; $('infoBody').innerHTML = html; $('info').classList.remove('hidden'); $('infoOk').focus(); }
+$('infoOk').onclick = () => $('info').classList.add('hidden');
+async function doInstall() {
+  if (installEvt) {
+    installEvt.prompt();
+    try { const r = await installEvt.userChoice; if (r.outcome === 'accepted') toast('Yükleniyor…'); } catch {}
+    installEvt = null; return;
+  }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const link = `<p><a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`;
+  if (inClaudeFrame) info('Telefona yükleme', '<p>Yüklemek için uygulamayı telefonunuzun tarayıcısında açın, sonra oradaki “Yükle” düğmesine basın.</p>' + link);
+  else if (ios) info('iPhone’a yükleme', '<ol><li>Bu sayfayı Safari’de açın.</li><li>Alttaki paylaş simgesine dokunun.</li><li>“Ana Ekrana Ekle”yi seçin, sonra “Ekle”ye dokunun.</li></ol>');
+  else info('Telefona yükleme', '<ol><li>Bu sayfayı Chrome’da açın.</li><li>Sağ üstteki menüye (⋮) dokunun.</li><li>“Uygulamayı yükle” ya da “Ana ekrana ekle”yi seçin.</li></ol><p>Yükledikten sonra internet olmadan da açılır.</p>');
+}
+async function doShare() {
+  const data = { title: 'Optik Okuma', text: 'Telefonla optik cevap formu okuyup puanlayan ücretsiz uygulama. Geliştiren: Ali Eren Demir', url: APP_URL };
+  if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(APP_URL); toast('Bağlantı kopyalandı.'); }
+  catch { info('Uygulamayı paylaş', `<p>Bu bağlantıyı kopyalayıp gönderebilirsiniz:</p><p><a href="${APP_URL}" target="_blank" rel="noopener">${APP_URL}</a></p>`); }
+}
+$('installBtn').onclick = $('installBtn2').onclick = doInstall;
+$('shareBtn').onclick = $('shareBtn2').onclick = doShare;
 
 // ---------- Başlangıç ----------
 (async () => {

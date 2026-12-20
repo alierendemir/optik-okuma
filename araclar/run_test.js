@@ -14,7 +14,7 @@ for (const t of truth) {
   const r = OMR.read(g, w, h);
   if (!r.ok) { fails++; errs.push(`${t.file} OKUNAMADI: ${r.error} [${JSON.stringify({rot:t.rot,angle:t.angle,blur:t.blur,hard:t.hard})}]`); continue; }
   let allOk = true, wrongUnflagged = 0;
-  t.answers.forEach((a, i) => { qTot++; if (r.answers[i] === a) qOk++; else { allOk = false; const fl = r.flags.some(f => f.kind === 'soru' && f.i === i); if (!fl) wrongUnflagged++; errs.push(`${t.file} soru ${i + 1}: beklenen '${a}' okunan '${r.answers[i]}' ${fl ? '(işaretli)' : '(SESSİZ)'} vals=${r.values.q[i].map(v => v.toFixed(2)).join(',')} thr=${r.thr.hi.toFixed(2)}/${r.thr.lo.toFixed(2)} al=${r.align.toFixed(2)} style=${t.style}`); } });
+  t.answers.forEach((a, i) => { qTot++; if (r.answers[i] === a) qOk++; else { allOk = false; const fl = r.flags.some(f => f.kind === 'soru' && f.i === i); if (!fl) wrongUnflagged++; errs.push(`${t.file} soru ${i + 1}: beklenen '${a}' okunan '${r.answers[i]}' ${fl ? '(işaretli)' : '(SESSİZ)'} vals=${(r.values.q[i]||[]).map(v => v.toFixed(2)).join(',')} thr=${r.thr.hi.toFixed(2)}/${r.thr.lo.toFixed(2)} al=${r.align.toFixed(2)} style=${t.style}`); } });
   if (r.studentNo === t.studentNo) idOk++; else { allOk = false; errs.push(`${t.file} no: beklenen ${t.studentNo} okunan ${r.studentNo}`); }
   if (r.booklet === t.booklet) bkOk++; else { errs.push(`${t.file} kitapçık: beklenen '${t.booklet}' okunan '${r.booklet}'`); }
   if (r.flags.length) flagged++;

@@ -3,17 +3,26 @@
 (function (root) {
   'use strict';
 
-  // Form düzeni (mm, A4 dikey, sol üst köşe başlangıç). PDF de bundan üretilir.
-  const LAYOUT = {
-    version: 1,
+  // Form düzenleri (mm, A4 dikey, sol üst köşe başlangıç). PDF ve yazdırılan form bundan üretilir.
+  // İki düzenin köşe işaretleri, numara ve kitapçık alanları aynıdır. 50 soruluk formda
+  // başlık çubuğunun sağındaki küçük kare (typeMark) doludur.
+  const BASE = {
     page: { w: 210, h: 297 },
     markers: [ { x: 15, y: 15 }, { x: 195, y: 15 }, { x: 195, y: 282 }, { x: 15, y: 282 } ],
     marker: { outer: 10, white: 7, inner: 3.6 },
     orient: { x: 28, y: 11, w: 44, h: 8 },
+    typeMark: { x: 75.5, y: 12, w: 5, h: 6 },
     id: { digits: 10, x0: 34, dx: 6.4, y0: 82, dy: 6.2, r: 2.3, boxY: 68, boxH: 7 },
-    booklet: { opts: ['A', 'B'], x0: 131, dx: 11, y: 82, r: 2.8 },
-    q: { n: 20, perCol: 10, cols: [45, 125], dx: 10, y0: 166, dy: 10.6, r: 3.0, opts: ['A', 'B', 'C', 'D', 'E'] }
+    booklet: { opts: ['A', 'B'], x0: 131, dx: 11, y: 82, r: 2.8 }
   };
+  const LAYOUTS = {
+    q20: Object.assign({}, BASE, { name: 'q20', version: 1, maxQ: 20, typeBit: 0,
+      q: { n: 20, perCol: 10, cols: [45, 125], dx: 10, y0: 166, dy: 10.6, r: 3.0, opts: ['A', 'B', 'C', 'D', 'E'] } }),
+    q50: Object.assign({}, BASE, { name: 'q50', version: 1, maxQ: 50, typeBit: 1,
+      q: { n: 50, perCol: 13, cols: [28, 72, 116, 160], dx: 7.0, y0: 158, dy: 8.6, r: 2.5, opts: ['A', 'B', 'C', 'D', 'E'] } })
+  };
+  const LAYOUT = LAYOUTS.q20;
+  function layoutFor(n) { return (+n || 20) > 20 ? LAYOUTS.q50 : LAYOUTS.q20; }
 
   function bubbles(L) {
     L = L || LAYOUT;
@@ -252,8 +261,8 @@
   function decide(vals, t) {
     const idx = vals.map((v, i) => i).sort((a, b) => vals[b] - vals[a]);
     const top = vals[idx[0]], second = vals[idx[1]];
-    if (top < t.lo) return { pick: -1, flag: '' };
-    if (top < t.hi) return second < t.lo ? { pick: idx[0], flag: 'zayıf' } : { pick: -1, flag: 'belirsiz' };
+    if (top < t.lo) return (top >= t.lo * 0.6 && top >= second * 3.5) ? { pick: idx[0], flag: 'zayıf' } : { pick: -1, flag: '' };
+    if (top < t.hi) return (second < t.lo || top >= second * 1.6) ? { pick: idx[0], flag: 'zayıf' } : { pick: -1, flag: 'belirsiz' };
     if (second >= t.hi && second >= top * 0.72) return { pick: -2, flag: 'çoklu' };
     if (second >= t.lo && second >= top * 0.5) return { pick: idx[0], flag: 'silinti' };
     return { pick: idx[0], flag: '' };
@@ -314,13 +323,16 @@
    */
   function read(gray, w, h, opts) {
     opts = opts || {};
-    const L = opts.layout || LAYOUT, B = bubbles(L);
-    const qList = [].concat(...B.q);
+    const sens = opts.sensitivity || 1;
+    let L = LAYOUT, B = bubbles(L);
+    // hizalama ölçüsü: her iki form düzeni için dene, iyi olanı al
+    const alignLists = [LAYOUTS.q20, LAYOUTS.q50].map(LL => { const BB = bubbles(LL); return [].concat(...BB.q, ...BB.id); });
+    const fitScore = Sx => Math.max(...alignLists.map(l => alignScore(Sx, l)));
     const cands = findMarkers(gray, w, h);
     let quad = pickFour(cands), inferred = false, fit = null;
     if (quad) {
       fit = orientFit(gray, w, h, L, quad);
-      if (fit) fit.score = alignScore(fit.S, qList);
+      if (fit) fit.score = fitScore(fit.S);
     }
     // 4 işaret bulunamadıysa ya da hizalama kötüyse: 3 işaretten dördüncüyü ara
     if ((!fit || fit.d < 0.35 || fit.score < 0.07) && cands.length >= 3) {
@@ -339,7 +351,7 @@
             if (!isConvex(o)) return;
             const f = orientFit(gray, w, h, L, o);
             if (!f || f.d < 0.35) return;
-            f.score = alignScore(f.S, qList);
+            f.score = fitScore(f.S);
             if (!cur || f.score > cur.score) cur = f;
           };
           const span = diag * 0.12;
@@ -357,8 +369,40 @@
     }
     if (!fit) return { ok: false, error: 'Köşe işaretleri bulunamadı (' + cands.length + ' bulundu). Formun dört köşesi de görünsün.', candidates: cands };
     if (fit.d < 0.35) return { ok: false, error: 'Formun yönü anlaşılamadı. Fotoğrafı formun tamamı görünecek şekilde yeniden çekin.' };
+    if (fit.score < 0.07) {
+      // kıvrık kâğıt: bloklar ayrı ayrı kaydırılınca oturuyor mu?
+      const Sx = fit.S, z = { dx: 0, dy: 0 };
+      const blockBest = [LAYOUTS.q20, LAYOUTS.q50].map(LL => {
+        const BB = bubbles(LL), per = LL.q.perCol, blocks = [[].concat(...BB.id)];
+        for (let c = 0; c * per < BB.q.length; c++) blocks.push([].concat(...BB.q.slice(c * per, (c + 1) * per)));
+        return blocks.reduce((a, bl) => a + refineOffset(Sx, bl, z, 2.4, 0.4).s, 0) / blocks.length;
+      });
+      fit.score = Math.max(fit.score, ...blockBest) - 0.02;
+    }
     if (fit.score < 0.07) return { ok: false, error: 'Form hizalanamadı. Kâğıdı düz bir yere koyup dört köşe işareti görünecek şekilde yeniden çekin.' };
     const S = fit.S, step = 0.45;
+    // form türü: başlık çubuğunun sağındaki küçük kare ve iki düzenin cevap bloklarının hangisinin kâğıda oturduğu
+    const idShift = refineOffset(S, [].concat(...B.id), { dx: 0, dy: 0 }, 2.4, 0.4);
+    {
+      const tm = L.typeMark, wv = [];
+      for (let x = tm.x - 1; x <= tm.x + tm.w + 1; x += 1.5) { wv.push(S(x, tm.y + tm.h + 3)); wv.push(S(x, tm.y + tm.h + 4.5)); }
+      const wref = Math.max(pct(wv, 0.8), 1);
+      let dark = 0;
+      for (let oy = -1.2; oy <= 1.2; oy += 0.6) for (let ox = -1.2; ox <= 1.2; ox += 0.6) {
+        const v = [];
+        for (let y = tm.y + 1.5; y <= tm.y + tm.h - 1.5; y += 1) for (let x = tm.x + 1.2; x <= tm.x + tm.w - 1.2; x += 0.9) v.push(S(x + ox, y + oy));
+        dark = Math.max(dark, 1 - pct(v, 0.5) / wref);
+      }
+      const z = { dx: 0, dy: 0 };
+      const fitOf = LL => { const BB = bubbles(LL), per = LL.q.perCol; let t = 0, k = 0; for (let c = 0; c * per < BB.q.length; c++) { t += refineOffset(S, [].concat(...BB.q.slice(c * per, (c + 1) * per)), z, 2.4, 0.4).s; k++; } return t / k; };
+      const s20 = fitOf(LAYOUTS.q20), s50 = fitOf(LAYOUTS.q50);
+      const vote = (s50 - s20) + (dark > 0.5 ? 0.04 : dark < 0.2 ? -0.04 : 0);
+      if (opts.debug) console.log('form türü', { dark: +dark.toFixed(3), s20: +s20.toFixed(3), s50: +s50.toFixed(3) });
+      L = vote > 0 ? LAYOUTS.q50 : LAYOUTS.q20;
+      const want = opts.layout ? opts.layout.name : null;
+      if (want && want !== L.name) return { ok: false, wrongLayout: true, layout: L.name, error: L.name === 'q50' ? 'Bu kâğıt 50 soruluk form. Seçili sınav 20 soruluk formla ayarlı.' : 'Bu kâğıt 20 soruluk form. Seçili sınav 50 soruluk formla ayarlı.' };
+      B = bubbles(L);
+    }
 
     // blok ve satır düzeyinde ince hizalama
     const zero = { dx: 0, dy: 0 };
@@ -368,10 +412,10 @@
     for (let c = 0; c * per < B.q.length; c++) colBlocks.push(B.q.slice(c * per, (c + 1) * per));
     colBlocks.forEach((rows, c) => {
       const blk = refineOffset(S, [].concat(...rows), zero, 2.4, 0.4);
-      rows.forEach((row, r) => { offs.q[c * per + r] = refineOffset(S, row, blk, 0.9, 0.3); });
+      rows.forEach((row, r) => { const o1 = refineOffset(S, row, blk, 1.2, 0.4); offs.q[c * per + r] = refineOffset(S, row, o1, 0.2, 0.2); });
     });
-    const idBlk = refineOffset(S, [].concat(...B.id), zero, 2.4, 0.4);
-    B.id.forEach((col, c) => { offs.id[c] = refineOffset(S, col, idBlk, 0.9, 0.3); });
+    const idBlk = idShift;
+    B.id.forEach((col, c) => { const o1 = refineOffset(S, col, idBlk, 0.9, 0.3); offs.id[c] = o1; });
     offs.bk = refineOffset(S, B.booklet, idBlk, 1.2, 0.3);
 
     const qv = B.q.map((o5, i) => o5.map(b => bubbleDark(shifted(S, offs.q[i]), b, step)));
@@ -381,7 +425,7 @@
     // Bu kâğıttaki tipik dolu yuvarlak koyuluğu (kalem/tükenmez farkını dengeler)
     const tops = [].concat(qv, idv).map(v => Math.max(...v)).filter(v => v > 0.18).sort((a, b) => a - b);
     const typ = tops.length >= 3 ? tops[Math.floor(tops.length * 0.6)] : 0.6;
-    const t = { hi: Math.max(0.2, 0.55 * typ), lo: Math.max(0.13, 0.3 * typ) };
+    const t = { hi: Math.max(0.2, 0.55 * typ) * sens, lo: Math.max(0.13, 0.3 * typ) * sens };
 
     const flags = [];
     const answers = qv.map((vals, i) => {
@@ -401,10 +445,10 @@
     const bd = decide(bv, t);
     const booklet = bd.pick >= 0 ? L.booklet.opts[bd.pick] : '';
     if (bd.flag) flags.push({ kind: 'kitapçık', i: 0, flag: bd.flag });
-    if (inferred) flags.push({ kind: 'köşe', i: 0, flag: 'bir köşe tahmin edildi' });
+    if (inferred && cands.length < 4) flags.push({ kind: 'köşe', i: 0, flag: 'bir köşe tahmin edildi' });
 
     return {
-      ok: true, corners: fit.dst, H: fit.H, thr: t, typ, studentNo, booklet, answers, flags,
+      ok: true, layout: L.name, corners: fit.dst, H: fit.H, thr: t, typ, studentNo, booklet, answers, flags,
       values: { q: qv, id: idv, booklet: bv }, offsets: offs, orientDark: fit.d, align: fit.score
     };
   }
@@ -412,7 +456,7 @@
   // Görselleştirme için: form koordinatını görüntü koordinatına çevir
   function project(H, x, y) { return apply(H, x, y); }
 
-  const api = { LAYOUT, bubbles, read, toGray, project, findMarkers, _decide: decide };
+  const api = { LAYOUT, LAYOUTS, layoutFor, bubbles, read, toGray, project, findMarkers, _decide: decide };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.OMR = api;
 })(typeof self !== 'undefined' ? self : this);

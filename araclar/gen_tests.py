@@ -4,7 +4,8 @@ import json, sys, os, random, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-L = json.load(open(sys.argv[1]))
+ALL = json.load(open(sys.argv[1]))
+L = ALL[sys.argv[6]] if len(sys.argv) > 6 else ALL['q20']
 form = Image.open(sys.argv[2]).convert('L')
 out = sys.argv[3]; N = int(sys.argv[4]); seed = int(sys.argv[5])
 os.makedirs(out, exist_ok=True)

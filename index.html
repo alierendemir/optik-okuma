@@ -66,6 +66,14 @@ label.f{display:block;font-weight:600;margin:12px 0 6px}
 .note{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--chip);font-size:14px}
 .note.warn{border-left:4px solid var(--warn)}.note.bad{border-left:4px solid var(--bad)}.note.ok{border-left:4px solid var(--ok)}
 .hidden{display:none!important}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2.5px solid;margin-right:5px;vertical-align:-1px}
+.shot .ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.livebar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}
+.preview{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;max-width:340px}
+.preview svg{display:block;width:100%;height:auto}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}#printArea svg{width:210mm;height:297mm;display:block}@page{size:A4 portrait;margin:0}}
 .queue{display:grid;gap:6px;margin-top:10px}
 .qi{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--chip);font-size:14px;cursor:pointer}
 .dialog{position:fixed;inset:0;background:color-mix(in srgb,#000 45%,transparent);display:grid;place-items:center;padding:16px;z-index:9}
@@ -110,7 +118,9 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
         <input id="gal" type="file" accept="image/*" multiple class="hidden">
         <button id="liveBtn">Canlı kamera</button>
       </div>
-      <div class="shot" id="shot"><div class="empty" id="shotEmpty">Formun dört köşesindeki kare işaretler görünecek şekilde, kâğıdı düz bir zemine koyup yukarıdan çekin.<br><br>Birden çok kâğıdı önce fotoğraflayıp sonra “Galeriden seç” ile hepsini birlikte de okutabilirsiniz.</div><canvas id="view" class="hidden"></canvas><video id="video" class="hidden" playsinline muted></video></div>
+      <div class="shot" id="shot"><div class="empty" id="shotEmpty">Formun dört köşesindeki kare işaretler görünecek şekilde, kâğıdı düz bir zemine koyup yukarıdan çekin.<br><br>Birden çok kâğıdı önce fotoğraflayıp sonra “Galeriden seç” ile hepsini birlikte de okutabilirsiniz.</div><canvas id="view" class="hidden"></canvas><video id="video" class="hidden" playsinline muted></video><canvas id="liveOv" class="ov hidden"></canvas></div>
+      <div id="liveBar" class="livebar hidden"><span id="liveStat" class="small">Köşeler aranıyor</span><button id="snapBtn" class="pri small">Şimdi oku</button></div>
+      <div class="legend" id="legend"><span><i style="border-color:#14a35f"></i>Doğru</span><span><i style="border-color:#e0174f"></i>Yanlış</span><span><i style="border-color:#14a35f;border-style:dashed"></i>Doğru cevap</span><span><i style="border-color:#ff9900;background:#ff9900"></i>Kontrol et</span><span><i style="border-color:#2a7fff"></i>Okunan numara</span></div>
       <div id="liveNote" class="note small hidden"></div>
       <div class="row small" style="margin-top:10px">
         <label class="row" style="gap:6px"><input type="checkbox" id="autoSave" checked style="min-height:0;width:20px;height:20px"> Uyarı yoksa otomatik kaydet</label>
@@ -128,6 +138,7 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
         <label class="f" for="rNo">Öğrenci no</label>
         <input id="rNo" inputmode="numeric" autocomplete="off" style="width:100%">
         <div id="rName" class="small" style="margin-top:6px"></div>
+        <div id="rNameBox" class="hidden"><label class="f" for="rNameIn">Ad soyad</label><input id="rNameIn" autocomplete="off" style="width:100%" placeholder="Listede yoksa buraya yazın"></div>
         <label class="f" for="rBook">Kitapçık</label>
         <select id="rBook"><option value="">Seçilmedi</option><option>A</option><option>B</option></select>
         <div class="small mute" style="margin-top:12px">Cevaplar. Düzeltmek için bir kutuya dokunun: A, B, C, D, E, boş sırasıyla değişir.</div>
@@ -176,7 +187,10 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
       <h2>Sınav ayarları</h2>
       <label class="f" for="sName">Sınav adı</label>
       <input id="sName" style="width:100%" placeholder="Örneğin Bilgi Sosyolojisi Final">
+      <label class="f" for="sInst">Kurum ya da bölüm (forma basılır, isteğe bağlı)</label>
+      <input id="sInst" style="width:100%" placeholder="Örneğin Sosyoloji Bölümü">
       <div class="row" style="gap:16px">
+        <div><label class="f" for="sDate">Sınav tarihi</label><input id="sDate" placeholder="14.01.2027" style="width:150px"></div>
         <div><label class="f" for="sN">Soru sayısı</label><select id="sN"></select></div>
         <div><label class="f" for="sPen">Yanlış cezası</label><select id="sPen"><option value="0">Yok</option><option value="4">4 yanlış 1 doğruyu götürür</option><option value="3">3 yanlış 1 doğruyu götürür</option></select></div>
       </div>
@@ -191,6 +205,7 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
         <button id="sDelete">Sınavı sil</button>
       </div>
       <div id="sNote" class="note small hidden"></div>
+      <div class="small mute" id="sForm" style="margin-top:12px"></div>
     </div>
     <div class="card">
       <h2>Öğrenci listesi</h2>
@@ -201,6 +216,21 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
         <input id="sFile" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
         <span class="small mute" id="sCount"></span>
       </div>
+    </div>
+    <div class="card">
+      <h2>Bu sınavın cevap formu</h2>
+      <p class="small mute">Sınav adı, kurum ve tarih forma basılır. Soru sayısı kadar soru satırı çıkar. Yazdırırken ölçeği %100 bırakın.</p>
+      <div class="row" style="margin-bottom:12px"><button id="printBtn" class="pri">Formu yazdır</button><button id="svgBtn">Formu indir (SVG)</button></div>
+      <div id="printNote" class="note small hidden"></div>
+      <div class="preview" id="formPreview"></div>
+    </div>
+    <div class="card">
+      <h2>Okuma ve yedek</h2>
+      <label class="f" for="sens">Okuma hassasiyeti</label>
+      <select id="sens"><option value="1">Normal</option><option value="0.8">Açık renkli kurşun kalem için hassas</option><option value="1.2">Sıkı (silinti izlerini yok say)</option></select>
+      <p class="small mute">Bu ayar yalnız bu cihazda geçerlidir.</p>
+      <div class="row" style="margin-top:12px"><button id="bakBtn" class="small">Yedeği indir</button><label class="btn small" for="bakFile">Yedeği yükle</label><input id="bakFile" type="file" accept=".json,application/json" class="hidden"></div>
+      <div id="bakNote" class="note small hidden"></div>
     </div>
   </div>
 </section>
@@ -218,7 +248,8 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
         <li>“Sonuçlar” sekmesinden tabloyu Excel için indirin.</li>
       </ol>
       <p class="small mute">Daha hızlı yol: bütün kâğıtları telefonun kamerasıyla art arda çekin, sonra “Galeriden seç” ile hepsini birden seçin.</p>
-      <p><a class="btn pri" href="optik-cevap-formu.pdf" target="_blank" rel="noopener">Cevap formunu aç (PDF, A4)</a></p>
+      <p class="row"><a class="btn pri" href="optik-cevap-formu.pdf" target="_blank" rel="noopener">20 soruluk form (PDF)</a><a class="btn" href="optik-cevap-formu-50.pdf" target="_blank" rel="noopener">50 soruluk form (PDF)</a></p>
+      <p class="small mute">Sınav adının ve tarihinin basılı olduğu formu “Sınav ayarları”ndan yazdırabilirsiniz. 20'ye kadar soru için büyük yuvarlaklı form, 21–50 soru için 50 soruluk form kullanılır.</p>
       <p class="small mute">Formu %100 ölçekle, “sayfaya sığdır” kapalı olarak yazdırın. Fotokopiyle çoğaltılabilir.</p>
     </div>
     <div class="card">
@@ -237,9 +268,11 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
 
 <div id="dlg" class="dialog hidden" role="dialog" aria-modal="true"><div class="card"><p id="dlgText" style="margin-top:0"></p><div class="row"><button id="dlgYes" class="pri">Evet</button><button id="dlgNo">Vazgeç</button></div></div></div>
 
-<footer>Optik Okuma · 20 soruluk A–E cevap formuyla çalışır</footer>
+<footer>Optik Okuma · 20 ve 50 soruluk A–E cevap formlarıyla çalışır</footer>
+<div id="printArea"></div>
 
 <script src="omr.js"></script>
+<script src="form.js"></script>
 <script>if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 <script>
 {
@@ -274,6 +307,8 @@ function DbStore(db, id) {
   };
 }
 let store = LocalStore;
+const settings = (() => { try { return JSON.parse(localStorage.getItem('optik.settings')) || {}; } catch { return {}; } })();
+function saveSettings() { try { localStorage.setItem('optik.settings', JSON.stringify(settings)); } catch {} }
 
 async function pickStore() {
   if (!window.claude || typeof window.claude.use !== 'function') return LocalStore;
@@ -292,7 +327,8 @@ async function pickStore() {
 // ---------- Durum ----------
 const state = { exams: [], exam: null, results: [], view: 'scan', current: null, queue: [], sort: { k: 'no', d: 1 } };
 
-function examN(e) { return Math.max(1, Math.min(20, +e?.n || 20)); }
+function examN(e) { return Math.max(1, Math.min(50, +e?.n || 20)); }
+function examLayout(e) { return OMR.layoutFor(examN(e)); }
 function keyFor(e, booklet) { return (booklet === 'B' && e.keyB && e.keyB.replace(/[^A-E]/g, '').length) ? e.keyB : e.keyA; }
 function score(e, r) {
   const n = examN(e), key = (keyFor(e, r.booklet) || '').toUpperCase();
@@ -364,18 +400,19 @@ async function selectExam(id) {
   show(state.view);
 }
 $('newExam').onclick = async () => {
-  const e = { id: uid(), name: 'Yeni sınav', n: 20, keyA: '', keyB: '', penalty: 0, students: [], created: Date.now() };
+  const e = { id: uid(), name: 'Yeni sınav', n: 20, keyA: '', keyB: '', penalty: 0, students: [], institution: settings.lastInst || '', date: '', created: Date.now() };
   state.exams.push(e); await store.saveExam(e).catch(err => storeFail(err));
   renderExamSelect(); await selectExam(e.id); show('setup'); $('sName').select();
 };
 
 // ---------- Ayarlar ----------
-$('sN').innerHTML = Array.from({ length: 20 }, (_, i) => `<option>${i + 1}</option>`).join('');
+$('sN').innerHTML = Array.from({ length: 50 }, (_, i) => `<option>${i + 1}</option>`).join('');
 function cleanKey(s) { return String(s || '').toUpperCase().replace(/[^A-E]/g, ''); }
 function keyInfo(el, out) { const k = cleanKey(el.value), n = +$('sN').value; out.textContent = k.length ? `${k.length}/${n} cevap girildi${k.length !== n ? ' — sayı soru sayısıyla eşleşmiyor' : ''}` : ''; }
 $('sKeyA').oninput = () => keyInfo($('sKeyA'), $('kA'));
 $('sKeyB').oninput = () => keyInfo($('sKeyB'), $('kB'));
-$('sN').onchange = () => { keyInfo($('sKeyA'), $('kA')); keyInfo($('sKeyB'), $('kB')); };
+$('sN').onchange = () => { keyInfo($('sKeyA'), $('kA')); keyInfo($('sKeyB'), $('kB')); formInfo(); };
+function formInfo() { const n = +$('sN').value; $('sForm').textContent = n > 20 ? 'Bu sınav 50 soruluk formla okunur.' : 'Bu sınav 20 soruluk (büyük yuvarlaklı) formla okunur.'; }
 $('sStudents').oninput = () => { $('sCount').textContent = parseStudents($('sStudents').value).length + ' öğrenci tanındı'; };
 $('sFile').onchange = async () => {
   const f = $('sFile').files[0]; if (!f) return;
@@ -385,9 +422,11 @@ $('sFile').onchange = async () => {
 };
 function fillSetup() {
   const e = state.exam;
-  $('sSave').disabled = $('sDelete').disabled = !e;
+  $('sSave').disabled = $('sDelete').disabled = $('printBtn').disabled = $('svgBtn').disabled = !e;
+  $('sens').value = String(settings.sens || 1);
   if (!e) return;
   $('sName').value = e.name || ''; $('sN').value = examN(e); $('sPen').value = String(e.penalty || 0);
+  $('sInst').value = e.institution || ''; $('sDate').value = e.date || ''; formInfo(); renderPreview();
   $('sKeyA').value = e.keyA || ''; $('sKeyB').value = e.keyB || '';
   $('sStudents').value = (e.students || []).map(s => s.no + '; ' + s.name).join('\n');
   keyInfo($('sKeyA'), $('kA')); keyInfo($('sKeyB'), $('kB')); $('sStudents').oninput();
@@ -398,6 +437,8 @@ $('sSave').onclick = async () => {
   e.name = $('sName').value.trim() || 'Adsız sınav'; e.n = +$('sN').value; e.penalty = +$('sPen').value;
   e.keyA = cleanKey($('sKeyA').value); e.keyB = cleanKey($('sKeyB').value);
   e.students = parseStudents($('sStudents').value); e.updated = Date.now();
+  e.institution = $('sInst').value.trim(); e.date = $('sDate').value.trim();
+  if (e.institution) { settings.lastInst = e.institution; saveSettings(); }
   try { await store.saveExam(e); note('sNote', 'ok', e.keyA.length === e.n ? 'Kaydedildi.' : `Kaydedildi. Anahtarda ${e.keyA.length} cevap var, soru sayısı ${e.n}.`); }
   catch (err) { storeFail(err); }
   renderExamSelect();
@@ -409,6 +450,59 @@ $('sDelete').onclick = async () => {
   state.exams = state.exams.filter(x => x.id !== e.id); state.exam = state.exams[0] || null;
   renderExamSelect(); await selectExam(state.exam?.id || '');
 };
+function formSVG() {
+  const n = +$('sN').value || examN(state.exam);
+  return OMRForm.svg(OMR.layoutFor(n), { n, title: $('sName').value.trim(), institution: $('sInst').value.trim(), date: $('sDate').value.trim() });
+}
+let prevTimer = 0;
+function renderPreview() { clearTimeout(prevTimer); prevTimer = setTimeout(() => { if (state.exam) $('formPreview').innerHTML = formSVG(); }, 150); }
+['sName', 'sInst', 'sDate'].forEach(id => $(id).addEventListener('input', renderPreview));
+$('sN').addEventListener('change', renderPreview);
+async function saveFile(name, blob, noteId) {
+  try {
+    const dl = window.claude?.use ? await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 1500))]) : null;
+    if (dl) { await dl.save({ filename: name, data: blob }); note(noteId, 'ok', name + ' indirildi.'); return true; }
+  } catch (err) { note(noteId, 'warn', 'İndirme onaylanmadı.'); return false; }
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    note(noteId, 'ok', name + ' indirildi.'); return true;
+  } catch { note(noteId, 'warn', 'Bu sayfada dosya indirilemiyor.'); return false; }
+}
+const safeName = s => (s || 'sinav').replace(/[^\wçğıöşüÇĞİÖŞÜ -]/g, '').trim().replace(/\s+/g, '_');
+$('svgBtn').onclick = () => saveFile(safeName($('sName').value) + '_cevap_formu.svg', new Blob([formSVG()], { type: 'image/svg+xml' }), 'printNote');
+$('printBtn').onclick = () => {
+  const inClaude = !!(window.claude && window.claude.use);
+  $('printArea').innerHTML = formSVG();
+  let printed = false;
+  if (!inClaude) { try { window.print(); printed = true; } catch {} }
+  if (!printed) note('printNote', 'warn', 'Bu pencerede yazdırma kapalı. “Formu indir (SVG)” ile indirip tarayıcıda açarak yazdırın ya da uygulamanın GitHub adresini kullanın.');
+};
+$('sens').onchange = () => { settings.sens = +$('sens').value; saveSettings(); };
+
+// yedek
+$('bakBtn').onclick = async () => {
+  const all = { app: 'optik-okuma', version: 2, at: new Date().toISOString(), exams: [] };
+  for (const e of state.exams) all.exams.push({ exam: e, results: await store.listResults(e.id).catch(() => []) });
+  saveFile('optik_okuma_yedek.json', new Blob([JSON.stringify(all)], { type: 'application/json' }), 'bakNote');
+};
+$('bakFile').onchange = async () => {
+  const f = $('bakFile').files[0]; $('bakFile').value = ''; if (!f) return;
+  let data; try { data = JSON.parse(await f.text()); } catch { note('bakNote', 'bad', 'Dosya okunamadı.'); return; }
+  if (!data || data.app !== 'optik-okuma' || !Array.isArray(data.exams)) { note('bakNote', 'bad', 'Bu dosya bir Optik Okuma yedeği değil.'); return; }
+  if (!await ask(`${data.exams.length} sınav yedekten yüklensin mi? Aynı sınav burada da varsa yedekteki hâli üzerine yazılır.`)) return;
+  let nr = 0;
+  try {
+    for (const x of data.exams) {
+      const e = x.exam; if (!e || typeof e.id !== 'string') continue;
+      await store.saveExam(e);
+      for (const r of (x.results || [])) { if (r && typeof r.id === 'string') { await store.saveResult(e.id, r); nr++; } }
+    }
+  } catch (err) { storeFail(err); return; }
+  state.exams = (await store.listExams().catch(() => [])).sort((a, b) => (a.created || 0) - (b.created || 0));
+  renderExamSelect(); await selectExam(state.exam?.id || state.exams[0]?.id || '');
+  note('bakNote', 'ok', `${data.exams.length} sınav ve ${nr} sonuç yüklendi.`);
+};
+
 function note(id, kind, text) { const n = $(id); n.className = 'note small ' + kind; n.textContent = text; n.classList.remove('hidden'); }
 function storeFail(err) { note('storeNote', 'bad', 'Kayıt yapılamadı: ' + (err?.message || err) + '. Sayfayı yenilemeden önce sonuçları dışa aktarın.'); }
 
@@ -426,11 +520,11 @@ async function fileToCanvas(file) {
 }
 function readCanvas(c) {
   const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
-  return OMR.read(OMR.toGray(d.data, c.width, c.height), c.width, c.height);
+  return OMR.read(OMR.toGray(d.data, c.width, c.height), c.width, c.height, { layout: examLayout(state.exam), sensitivity: settings.sens || 1 });
 }
 
 function drawOverlay(c, r, e, sc) {
-  const x = c.getContext('2d'); const B = OMR.bubbles();
+  const x = c.getContext('2d'); const B = OMR.bubbles(OMR.LAYOUTS[r.layout] || examLayout(e));
   const lw = Math.max(2, c.width / 500);
   x.lineWidth = lw;
   const pt = (b, o) => OMR.project(r.H, b.x + (o?.dx || 0), b.y + (o?.dy || 0));
@@ -482,8 +576,8 @@ async function processFiles(files) {
     await new Promise(r => setTimeout(r, 30));
     let c, r;
     try { c = await fileToCanvas(f); r = readCanvas(c); } catch (err) { r = { ok: false, error: 'Görüntü açılamadı.' }; }
-    if (!r.ok) { failed++; state.queue.push({ id: uid(), name: f.name, error: r.error, canvas: c }); continue; }
-    const item = { id: uid(), res: r, canvas: c, name: f.name };
+    if (!r.ok) { failed++; state.queue.push({ id: uid(), file: f.name, error: r.error, canvas: c }); continue; }
+    const item = { id: uid(), res: r, canvas: c, file: f.name };
     if ($('autoSave').checked && !needsReview(item)) { await saveItem(item, false); saved++; if (list.length === 1) openItem(item, true); }
     else state.queue.push(item);
   }
@@ -497,7 +591,7 @@ $('gal').onchange = () => { processFiles($('gal').files); $('gal').value = ''; }
 
 function renderQueue() {
   $('queueBox').classList.toggle('hidden', !state.queue.length);
-  $('queue').innerHTML = state.queue.map((q, i) => `<div class="qi" data-i="${i}"><span>${esc(q.res ? (q.res.studentNo || 'Numara okunamadı') : q.name)}</span><span class="pill ${q.res ? 'warn' : 'bad'}">${q.res ? 'kontrol' : 'okunamadı'}</span></div>`).join('');
+  $('queue').innerHTML = state.queue.map((q, i) => `<div class="qi" data-i="${i}"><span>${esc(q.res ? (q.res.studentNo || 'Numara okunamadı') : q.file)}</span><span class="pill ${q.res ? 'warn' : 'bad'}">${q.res ? 'kontrol' : 'okunamadı'}</span></div>`).join('');
   $('queue').querySelectorAll('.qi').forEach(d => d.onclick = () => openItem(state.queue[+d.dataset.i]));
 }
 
@@ -528,6 +622,8 @@ function renderReview() {
   const near = st ? [] : nearStudents(e, it.studentNo);
   $('rName').innerHTML = st ? `<span class="pill ok">${esc(st.name || 'Listede var')}</span>` : (e.students || []).length ? `<span class="pill bad">Listede yok</span>${near.length ? ' Belki: ' + near.map(s => `<button class="small" data-no="${esc(s.no)}">${esc(s.no)} ${esc(s.name)}</button>`).join(' ') : ''}` : '';
   $('rName').querySelectorAll('button[data-no]').forEach(b => b.onclick = () => { it.studentNo = b.dataset.no; renderReview(); });
+  $('rNameBox').classList.toggle('hidden', !!st);
+  if (!st && document.activeElement !== $('rNameIn')) $('rNameIn').value = it.name ?? it.record?.name ?? '';
   const fq = new Map((it.res?.flags || []).filter(f => f.kind === 'soru').map(f => [f.i, f.flag]));
   $('rAns').innerHTML = Array.from({ length: n }, (_, i) => {
     const a = it.answers[i] || '', k = key[i] || '';
@@ -552,6 +648,7 @@ function renderReview() {
   $('rSave').textContent = it.saved ? 'Kaydedildi' : 'Kaydet'; $('rSave').disabled = !!it.saved && !it.edited;
   $('rDelete').classList.toggle('hidden', !it.record);
 }
+$('rNameIn').oninput = () => { if (!state.current) return; state.current.name = $('rNameIn').value; state.current.edited = true; $('rSave').disabled = false; $('rSave').textContent = 'Kaydet'; };
 $('rNo').oninput = () => { if (!state.current) return; state.current.studentNo = $('rNo').value.replace(/\D/g, ''); state.current.edited = true; renderReview(); $('rNo').focus(); $('rNo').setSelectionRange(99, 99); };
 $('rBook').onchange = () => { if (!state.current) return; state.current.booklet = $('rBook').value; state.current.edited = true; openItem(state.current); };
 
@@ -560,7 +657,7 @@ async function saveItem(it, fromReview) {
   const studentNo = it.answers ? it.studentNo : it.res.studentNo;
   const rec = {
     id: it.record?.id || uid(), studentNo: studentNo || '', booklet: (it.answers ? it.booklet : it.res.booklet) || '',
-    answers: (it.answers || it.res.answers).slice(0, 20), flags: (it.res?.flags || it.record?.flags || []).map(f => ({ kind: f.kind, i: f.i, flag: f.flag })),
+    answers: (it.answers || it.res.answers).slice(0, 50), name: (it.name !== undefined ? it.name : it.record?.name) || '', flags: (it.res?.flags || it.record?.flags || []).map(f => ({ kind: f.kind, i: f.i, flag: f.flag })),
     edited: !!it.edited || !!it.record?.edited, scannedAt: it.record?.scannedAt || Date.now(), updatedAt: Date.now()
   };
   const dups = state.results.filter(x => x.studentNo === rec.studentNo && x.id !== rec.id && rec.studentNo);
@@ -594,8 +691,9 @@ $('rDelete').onclick = async () => {
   state.results = state.results.filter(x => x.id !== it.record.id); state.current = null; renderReview(); show('results');
 };
 
-// ---------- Canlı kamera (yalnız izin verilen sayfalarda çalışır) ----------
+// ---------- Canlı kamera: köşeleri izler, kâğıt sabitlenince kendiliğinden okur ----------
 let live = null;
+const STABLE_NEED = 4;
 $('liveBtn').onclick = async () => {
   if (live) { stopLive(); return; }
   if (!state.exam) { show('setup'); return; }
@@ -603,40 +701,75 @@ $('liveBtn').onclick = async () => {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     const v = $('video'); v.srcObject = stream; await v.play();
-    v.classList.remove('hidden'); $('view').classList.add('hidden'); $('shotEmpty').classList.add('hidden');
-    live = { stream, last: '', busy: false, timer: setInterval(liveTick, 450) };
+    v.classList.remove('hidden'); $('liveOv').classList.remove('hidden'); $('liveBar').classList.remove('hidden');
+    $('view').classList.add('hidden'); $('shotEmpty').classList.add('hidden');
+    live = { stream, last: '', busy: false, prev: null, stable: 0, pause: 0, timer: setInterval(liveTick, 200) };
     $('liveBtn').textContent = 'Kamerayı kapat';
-    note('liveNote', '', 'Kâğıdı kadraja alın. Dört köşe bulununca kâğıt kendiliğinden okunur.');
+    note('liveNote', '', 'Kâğıdı kadraja alın ve telefonu sabit tutun. Dört köşe bulunup görüntü sabitlenince kâğıt kendiliğinden okunur.');
   } catch (err) {
-    note('liveNote', 'warn', 'Canlı kamera açılamadı (bu sayfada kamera izni yok ya da reddedildi). “Fotoğraf çek” düğmesini kullanın.');
+    note('liveNote', 'warn', 'Canlı kamera açılamadı (bu sayfada kamera izni yok ya da izin verilmedi). “Fotoğraf çek” düğmesini kullanın.');
   }
 };
-function stopLive() { if (!live) return; clearInterval(live.timer); live.stream.getTracks().forEach(t => t.stop()); live = null; $('video').classList.add('hidden'); $('liveBtn').textContent = 'Canlı kamera'; }
+function stopLive() {
+  if (!live) return; clearInterval(live.timer); live.stream.getTracks().forEach(t => t.stop()); live = null;
+  $('video').classList.add('hidden'); $('liveOv').classList.add('hidden'); $('liveBar').classList.add('hidden'); $('liveBtn').textContent = 'Canlı kamera';
+}
+function grabFrame(maxSide) {
+  const v = $('video'), s = Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, c.width, c.height);
+  return c;
+}
+function drawLiveOv(pts, w, h, ok) {
+  const ov = $('liveOv'), v = $('video');
+  ov.width = v.clientWidth; ov.height = v.clientHeight;
+  const x = ov.getContext('2d'); x.clearRect(0, 0, ov.width, ov.height);
+  const sx = ov.width / w, sy = ov.height / h;
+  x.fillStyle = ok ? '#14a35f' : '#ff9900';
+  pts.forEach(p => { x.beginPath(); x.arc(p.x * sx, p.y * sy, 9, 0, 7); x.fill(); });
+}
+async function liveRead() {
+  const c = grabFrame(MAXS), r = readCanvas(c);
+  if (!r.ok) { note('liveNote', 'warn', r.error); return; }
+  const sig = r.studentNo + '|' + r.answers.join('');
+  if (sig === live.last) { $('liveStat').textContent = 'Bu kâğıt zaten okundu. Sıradakini gösterin.'; return; }
+  live.last = sig; navigator.vibrate?.(80);
+  const item = { id: uid(), res: r, canvas: c, file: 'canlı' };
+  if ($('autoSave').checked && !needsReview(item)) {
+    await saveItem(item); note('liveNote', 'ok', `${r.studentNo} kaydedildi (${String(score(state.exam, r).puan).replace('.', ',')} puan). Sıradaki kâğıdı gösterin.`);
+    state.current = item; item.answers = r.answers.slice(); item.studentNo = r.studentNo; item.booklet = r.booklet; renderReview();
+  } else { state.queue.push(item); renderQueue(); note('liveNote', 'warn', `${r.studentNo || 'Numarasız kâğıt'} kontrol listesine eklendi.`); }
+}
 async function liveTick() {
   if (!live || live.busy) return; const v = $('video'); if (!v.videoWidth) return;
   live.busy = true;
   try {
-    const s = Math.min(1, MAXS / Math.max(v.videoWidth, v.videoHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
-    c.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, c.width, c.height);
-    const r = readCanvas(c);
-    if (r.ok) {
-      const sig = r.studentNo + '|' + r.answers.join('');
-      if (sig === live.prev && sig !== live.last) {
-        live.last = sig; navigator.vibrate?.(80);
-        const item = { id: uid(), res: r, canvas: c, name: 'canlı' };
-        if ($('autoSave').checked && !needsReview(item)) { await saveItem(item); note('liveNote', 'ok', `${r.studentNo} kaydedildi. Sıradaki kâğıdı gösterin.`); openItem(item, true); $('video').classList.remove('hidden'); $('view').classList.add('hidden'); }
-        else { state.queue.push(item); renderQueue(); note('liveNote', 'warn', `${r.studentNo || 'Numarasız kâğıt'} kontrol listesine eklendi.`); }
-      }
-      live.prev = sig;
-    }
+    const c = grabFrame(640);
+    const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+    const m = OMR.findMarkers(OMR.toGray(d.data, c.width, c.height), c.width, c.height);
+    const pts = m.slice().sort((a, b) => b.size - a.size).slice(0, 4);
+    drawLiveOv(pts, c.width, c.height, pts.length === 4);
+    if (pts.length < 4) { live.stable = 0; live.prev = null; $('liveStat').textContent = pts.length ? `${pts.length}/4 köşe bulundu. Kâğıdın tamamını kadraja alın.` : 'Köşeler aranıyor'; return; }
+    const ord = p => p.slice().sort((a, b) => a.x + a.y - (b.x + b.y));
+    const cur = ord(pts);
+    const drift = live.prev ? Math.max(...cur.map((p, i) => Math.hypot(p.x - live.prev[i].x, p.y - live.prev[i].y))) : 1e9;
+    live.prev = cur;
+    live.stable = drift < c.width * 0.012 ? live.stable + 1 : 1;
+    if (live.stable < STABLE_NEED) { $('liveStat').textContent = `Dört köşe bulundu. Sabit tutun (${live.stable}/${STABLE_NEED})`; return; }
+    $('liveStat').textContent = 'Okunuyor…';
+    live.stable = 0;
+    await liveRead();
   } finally { if (live) live.busy = false; }
 }
+$('snapBtn').onclick = async () => { if (!live || live.busy) return; live.busy = true; try { await liveRead(); } finally { if (live) live.busy = false; } };
 
 // ---------- Sonuçlar ----------
 function rows() {
   const e = state.exam;
-  return state.results.map(r => { const sc = score(e, r), st = findStudent(e, r.studentNo); return { r, sc, name: st?.name || '', inList: !!st }; });
+  const R = state.results.map(r => { const sc = score(e, r), st = findStudent(e, r.studentNo); return { r, sc, name: st?.name || r.name || '', inList: !!st }; });
+  const sorted = R.map(x => x.sc.puan).sort((a, b) => b - a);
+  R.forEach(x => { x.rank = sorted.indexOf(x.sc.puan) + 1; });
+  return R;
 }
 function renderResults() {
   const e = state.exam;
@@ -647,15 +780,15 @@ function renderResults() {
   const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
   $('stats').innerHTML = [['Okunan', R.length], ['Ortalama', ps.length ? fmt(avg) : '–'], ['En yüksek', ps.length ? fmt(Math.max(...ps)) : '–'], ['En düşük', ps.length ? fmt(Math.min(...ps)) : '–'], ['Kontrol edilen', R.filter(x => x.r.edited).length]].map(([k, v]) => `<div class="stat"><span class="small mute">${k}</span><b>${v}</b></div>`).join('');
   const k = state.sort.k, d = state.sort.d;
-  const val = x => ({ no: x.r.studentNo, name: x.name, book: x.r.booklet, dg: x.sc.d, yn: x.sc.y, bs: x.sc.b, puan: x.sc.puan })[k];
+  const val = x => ({ rank: x.rank, no: x.r.studentNo, name: x.name, book: x.r.booklet, dg: x.sc.d, yn: x.sc.y, bs: x.sc.b, puan: x.sc.puan })[k];
   R.sort((a, b) => { const va = val(a), vb = val(b); return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'tr')) * d; });
-  const head = [['no', 'Öğrenci no'], ['name', 'Ad soyad'], ['book', 'Kitapçık'], ['dg', 'Doğru'], ['yn', 'Yanlış'], ['bs', 'Boş'], ['puan', 'Puan']];
+  const head = [['rank', 'Sıra'], ['no', 'Öğrenci no'], ['name', 'Ad soyad'], ['book', 'Kitapçık'], ['dg', 'Doğru'], ['yn', 'Yanlış'], ['bs', 'Boş'], ['puan', 'Puan']];
   $('resTable').innerHTML = `<thead><tr>${head.map(([kk, t]) => `<th data-k="${kk}">${t}${kk === k ? (d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
-    (R.length ? R.map(x => `<tr class="click" data-id="${esc(x.r.id)}"><td>${esc(x.r.studentNo || '—')}${x.r.flags.length && !x.r.edited ? ' <span class="pill warn">uyarı</span>' : ''}</td><td>${esc(x.name)}${(e.students || []).length && !x.inList ? '<span class="pill bad">listede yok</span>' : ''}</td><td>${esc(x.r.booklet)}</td><td class="n">${x.sc.d}</td><td class="n">${x.sc.y}</td><td class="n">${x.sc.b}</td><td class="n"><b>${fmt(x.sc.puan)}</b></td></tr>`).join('') : `<tr><td colspan="7" class="mute">Bu sınav için henüz sonuç yok.</td></tr>`) + '</tbody>';
+    (R.length ? R.map(x => `<tr class="click" data-id="${esc(x.r.id)}"><td class="n">${x.rank}</td><td>${esc(x.r.studentNo || '—')}${x.r.flags.length && !x.r.edited ? ' <span class="pill warn">uyarı</span>' : ''}</td><td>${esc(x.name)}${(e.students || []).length && !x.inList ? '<span class="pill bad">listede yok</span>' : ''}</td><td>${esc(x.r.booklet)}</td><td class="n">${x.sc.d}</td><td class="n">${x.sc.y}</td><td class="n">${x.sc.b}</td><td class="n"><b>${fmt(x.sc.puan)}</b></td></tr>`).join('') : `<tr><td colspan="8" class="mute">Bu sınav için henüz sonuç yok.</td></tr>`) + '</tbody>';
   $('resTable').querySelectorAll('th').forEach(th => th.onclick = () => { state.sort = { k: th.dataset.k, d: state.sort.k === th.dataset.k ? -state.sort.d : 1 }; renderResults(); });
   $('resTable').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => {
     const rec = state.results.find(x => x.id === tr.dataset.id);
-    const item = { id: rec.id, record: rec, answers: rec.answers.slice(), studentNo: rec.studentNo, booklet: rec.booklet, res: { flags: rec.flags }, saved: true };
+    const item = { id: rec.id, record: rec, answers: rec.answers.slice(), studentNo: rec.studentNo, booklet: rec.booklet, name: rec.name || '', res: { flags: rec.flags }, saved: true };
     show('scan'); $('view').classList.add('hidden'); $('shotEmpty').classList.remove('hidden'); state.current = item; item.saved = true; renderReview();
   });
   const seen = new Set(state.results.map(r => r.studentNo));
@@ -666,35 +799,27 @@ function csvText(sep) {
   const e = state.exam, n = examN(e), R = rows().sort((a, b) => String(a.r.studentNo).localeCompare(String(b.r.studentNo)));
   const q = v => { const s = String(v ?? ''); return /[";\t,\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const num = v => String(v).replace('.', ',');
-  const head = ['Öğrenci No', 'Ad Soyad', 'Kitapçık', 'Doğru', 'Yanlış', 'Boş', 'Net', 'Puan', 'Durum'].concat(Array.from({ length: n }, (_, i) => 'S' + (i + 1)));
+  const head = ['Sıra', 'Öğrenci No', 'Ad Soyad', 'Kitapçık', 'Doğru', 'Yanlış', 'Boş', 'Net', 'Puan', 'Durum'].concat(Array.from({ length: n }, (_, i) => 'S' + (i + 1)));
   const lines = [head.map(q).join(sep)];
-  R.forEach(x => lines.push([x.r.studentNo, x.name, x.r.booklet, x.sc.d, x.sc.y, x.sc.b, num(x.sc.net), num(x.sc.puan), x.r.edited ? 'Elle düzeltildi' : x.r.flags.length ? 'Uyarılı' : 'Okundu'].concat(x.r.answers.slice(0, n).map(a => a === '*' ? 'çift' : a)).map(q).join(sep)));
+  R.forEach(x => lines.push([x.rank, x.r.studentNo, x.name, x.r.booklet, x.sc.d, x.sc.y, x.sc.b, num(x.sc.net), num(x.sc.puan), x.r.edited ? 'Elle düzeltildi' : x.r.flags.length ? 'Uyarılı' : 'Okundu'].concat(x.r.answers.slice(0, n).map(a => a === '*' ? 'çift' : a)).map(q).join(sep)));
   const seen = new Set(R.filter(x => x.inList).map(x => findStudent(e, x.r.studentNo)?.no));
-  (e.students || []).filter(s => !seen.has(s.no)).forEach(s => lines.push([s.no, s.name, '', '', '', '', '', '', 'Okunmadı'].map(q).join(sep)));
-  const key = ['', 'Cevap anahtarı A', '', '', '', '', '', '', ''].concat((e.keyA || '').split('').slice(0, n));
+  (e.students || []).filter(s => !seen.has(s.no)).forEach(s => lines.push(['', s.no, s.name, '', '', '', '', '', '', 'Okunmadı'].map(q).join(sep)));
+  const key = ['', '', 'Cevap anahtarı A', '', '', '', '', '', '', ''].concat((e.keyA || '').split('').slice(0, n));
   lines.push(''); lines.push(key.map(q).join(sep));
-  if (e.keyB) lines.push(['', 'Cevap anahtarı B', '', '', '', '', '', '', ''].concat(e.keyB.split('').slice(0, n)).map(q).join(sep));
+  if (e.keyB) lines.push(['', '', 'Cevap anahtarı B', '', '', '', '', '', '', ''].concat(e.keyB.split('').slice(0, n)).map(q).join(sep));
   return lines.join('\r\n');
 }
 $('csvBtn').onclick = async () => {
   const e = state.exam; if (!e) return;
-  const name = (e.name || 'sonuclar').replace(/[^\wçğıöşüÇĞİÖŞÜ -]/g, '').trim().replace(/\s+/g, '_') + '.csv';
-  const text = '\uFEFF' + csvText(';');
-  try {
-    const dl = window.claude?.use ? await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 1500))]) : null;
-    if (dl) { await dl.save({ filename: name, data: new Blob([text], { type: 'text/csv;charset=utf-8' }) }); note('expNote', 'ok', name + ' indirildi. Excel\'de çift tıklayarak açabilirsiniz.'); return; }
-  } catch (err) { note('expNote', 'warn', 'İndirme onaylanmadı. “Tabloyu kopyala” ile Excel\'e yapıştırabilirsiniz.'); return; }
-  try {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    note('expNote', 'ok', name + ' indirildi. Dosya inmediyse “Tabloyu kopyala” düğmesini kullanın.');
-  } catch { note('expNote', 'warn', 'Bu sayfada dosya indirilemiyor. “Tabloyu kopyala” ile Excel\'e yapıştırabilirsiniz.'); }
+  const ok = await saveFile(safeName(e.name || 'sonuclar') + '.csv', new Blob(['\uFEFF' + csvText(';')], { type: 'text/csv;charset=utf-8' }), 'expNote');
+  if (ok) note('expNote', 'ok', 'Dosya indirildi. Excel\'de çift tıklayarak açabilirsiniz.'); else note('expNote', 'warn', 'Dosya indirilemedi. “Tabloyu kopyala” ile Excel\'e yapıştırabilirsiniz.');
 };
 $('copyBtn').onclick = async () => {
   if (!state.exam) return;
   try { await navigator.clipboard.writeText(csvText('\t')); note('expNote', 'ok', 'Tablo kopyalandı. Excel\'de boş bir sayfaya yapıştırın.'); }
   catch { note('expNote', 'warn', 'Kopyalanamadı. Tarayıcı panoya erişime izin vermedi.'); }
 };
-addEventListener('claude:export', ev => { if (!state.exam) return; ev.detail.setRows('#resTable', rows().map(x => ({ 'Öğrenci no': x.r.studentNo, 'Ad soyad': x.name, 'Kitapçık': x.r.booklet, 'Doğru': x.sc.d, 'Yanlış': x.sc.y, 'Boş': x.sc.b, 'Puan': x.sc.puan, 'Cevaplar': x.r.answers.join('') }))); });
+addEventListener('claude:export', ev => { if (!state.exam) return; ev.detail.setRows('#resTable', rows().map(x => ({ 'Sıra': x.rank, 'Öğrenci no': x.r.studentNo, 'Ad soyad': x.name, 'Kitapçık': x.r.booklet, 'Doğru': x.sc.d, 'Yanlış': x.sc.y, 'Boş': x.sc.b, 'Puan': x.sc.puan, 'Cevaplar': x.r.answers.join('') }))); });
 
 // ---------- Madde analizi ----------
 function renderAnalysis() {

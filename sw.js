@@ -1,4 +1,4 @@
-const C = 'optik-v2', FILES = ['./', 'index.html', 'omr.js', 'form.js', 'manifest.json', 'icon.svg', 'optik-cevap-formu.pdf', 'optik-cevap-formu-50.pdf'];
+const C = 'optik-v2', FILES = ['./', 'index.html', 'omr.js?v=2', 'form.js?v=2', 'manifest.json', 'icon.svg', 'optik-cevap-formu.pdf', 'optik-cevap-formu-50.pdf'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

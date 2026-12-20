@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optik Okuma</title>
+<meta name="claude:search" content="Telefonla sınav kâğıdı okuyan optik form uygulaması. Cevap anahtarı girilir, öğrencilerin doldurduğu cevap formunun fotoğrafı çekilir, uygulama puanı ve yanlış soruları gösterir, sonuçları Excel'e aktarır. ZipGrade benzeri optik okuyucu, madde analizi ve öğrenci listesiyle eşleştirme içerir.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#06222e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#ffffff,#0d3140);--ink:light-dark(#06222e,#e6f4f9);--mute:light-dark(#3f5e6b,#9fc0cc);--line:light-dark(#b9d9e4,#1f4b5c);--acc:#ff2e7e;--ok:light-dark(#0f7a4a,#4fd69a);--bad:light-dark(#c4123f,#ff7d9c);--warn:light-dark(#a35b00,#ffc062);--chip:light-dark(#eef8fb,#0a2a37)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,5vw,40px)}h2{font-size:22px;margin-bottom:12px}h3{font-size:17px;margin-bottom:8px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between;padding-top:20px}
+header p{margin:4px 0 0;color:var(--mute)}
+.examsel{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,input,textarea,button{font:inherit;font-size:16px;color:inherit}
+select,input,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-size:14px}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;cursor:pointer;font-weight:600;text-decoration:none;color:var(--ink)}
+button.pri,.btn.pri{background:var(--ink);color:var(--bg)}
+button.hot,.btn.hot{background:var(--acc);border-color:var(--acc);color:#fff}
+button.small{min-height:36px;padding:6px 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+nav{display:flex;gap:6px;margin:18px 0 14px;overflow-x:auto}
+nav button{border-color:transparent;border-radius:999px}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mute{color:var(--mute)}.small{font-size:14px}
+.big{font-family:"Space Grotesk";font-size:44px;font-weight:700;line-height:1}
+.shot{position:relative;background:var(--chip);border-radius:14px;min-height:260px;display:grid;place-items:center;overflow:hidden}
+.shot canvas,.shot video{width:100%;height:auto;display:block}
+.shot .empty{padding:30px;text-align:center;color:var(--mute)}
+.answers{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin:12px 0}
+.ans{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--line);background:var(--chip);font-weight:600;min-height:40px;cursor:pointer;font-size:15px}
+.ans b{font-weight:400;color:var(--mute);font-size:12px}
+.ans.ok{border-color:var(--ok);color:var(--ok)}.ans.bad{border-color:var(--bad);color:var(--bad)}.ans.flag{box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 55%,transparent)}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--chip);border:1px solid var(--line)}
+.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.bad{color:var(--bad);border-color:var(--bad)}.pill.ok{color:var(--ok);border-color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600;cursor:pointer;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover{background:var(--chip)}
+.scroll{overflow-x:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--chip);border-radius:12px;padding:10px 12px}.stat b{display:block;font-family:"Space Grotesk";font-size:26px}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:42px minmax(0,1fr) 150px;gap:10px;align-items:center;font-size:14px}
+@media(max-width:600px){.bar{grid-template-columns:34px minmax(0,1fr)}.bar .opts{grid-column:2}}
+.track{height:14px;background:var(--chip);border-radius:7px;overflow:hidden}.track i{display:block;height:100%;background:var(--ink)}
+.track i.lo{background:var(--acc)}
+label.f{display:block;font-weight:600;margin:12px 0 6px}
+.keyin{width:100%;font-family:ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase}
+.note{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--chip);font-size:14px}
+.note.warn{border-left:4px solid var(--warn)}.note.bad{border-left:4px solid var(--bad)}.note.ok{border-left:4px solid var(--ok)}
+.hidden{display:none!important}
+.queue{display:grid;gap:6px;margin-top:10px}
+.qi{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--chip);font-size:14px;cursor:pointer}
+.dialog{position:fixed;inset:0;background:color-mix(in srgb,#000 45%,transparent);display:grid;place-items:center;padding:16px;z-index:9}
+.dialog .card{max-width:440px;width:100%}
+footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){button{transition:transform .08s}button:active{transform:scale(.97)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Optik Okuma</h1>
+    <p>Cevap formunun fotoğrafını çekin, puan hemen çıksın.</p>
+  </div>
+  <div class="examsel">
+    <select id="exam" aria-label="Sınav seçin"></select>
+    <button id="newExam" class="small">Yeni sınav</button>
+  </div>
+</header>
+
+<nav role="tablist">
+  <button role="tab" data-v="scan" aria-selected="true">Tara</button>
+  <button role="tab" data-v="results" aria-selected="false">Sonuçlar</button>
+  <button role="tab" data-v="analysis" aria-selected="false">Madde analizi</button>
+  <button role="tab" data-v="setup" aria-selected="false">Sınav ayarları</button>
+  <button role="tab" data-v="help" aria-selected="false">Form ve kullanım</button>
+</nav>
+
+<div id="storeNote" class="note small hidden"></div>
+
+<!-- TARA -->
+<section id="v-scan">
+  <div class="grid2">
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <label class="btn hot" for="cam">Fotoğraf çek</label>
+        <input id="cam" type="file" accept="image/*" capture="environment" class="hidden">
+        <label class="btn" for="gal">Galeriden seç</label>
+        <input id="gal" type="file" accept="image/*" multiple class="hidden">
+        <button id="liveBtn">Canlı kamera</button>
+      </div>
+      <div class="shot" id="shot"><div class="empty" id="shotEmpty">Formun dört köşesindeki kare işaretler görünecek şekilde, kâğıdı düz bir zemine koyup yukarıdan çekin.<br><br>Birden çok kâğıdı önce fotoğraflayıp sonra “Galeriden seç” ile hepsini birlikte de okutabilirsiniz.</div><canvas id="view" class="hidden"></canvas><video id="video" class="hidden" playsinline muted></video></div>
+      <div id="liveNote" class="note small hidden"></div>
+      <div class="row small" style="margin-top:10px">
+        <label class="row" style="gap:6px"><input type="checkbox" id="autoSave" checked style="min-height:0;width:20px;height:20px"> Uyarı yoksa otomatik kaydet</label>
+      </div>
+      <div id="queueBox" class="hidden"><h3 style="margin-top:14px">Kontrol bekleyenler</h3><div class="queue" id="queue"></div></div>
+    </div>
+    <div class="card" id="review">
+      <h2>Okunan kâğıt</h2>
+      <p class="mute" id="reviewEmpty">Henüz okunan kâğıt yok.</p>
+      <div id="reviewBody" class="hidden">
+        <div class="row" style="justify-content:space-between;align-items:end">
+          <div><div class="mute small">Puan</div><div class="big" id="rScore">–</div></div>
+          <div class="small mute" id="rCounts"></div>
+        </div>
+        <label class="f" for="rNo">Öğrenci no</label>
+        <input id="rNo" inputmode="numeric" autocomplete="off" style="width:100%">
+        <div id="rName" class="small" style="margin-top:6px"></div>
+        <label class="f" for="rBook">Kitapçık</label>
+        <select id="rBook"><option value="">Seçilmedi</option><option>A</option><option>B</option></select>
+        <div class="small mute" style="margin-top:12px">Cevaplar. Düzeltmek için bir kutuya dokunun: A, B, C, D, E, boş sırasıyla değişir.</div>
+        <div class="answers" id="rAns"></div>
+        <div id="rFlags"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="pri" id="rSave">Kaydet</button>
+          <button id="rDiscard">Vazgeç</button>
+          <button id="rDelete" class="hidden">Kaydı sil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SONUÇLAR -->
+<section id="v-results" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 style="margin:0">Sonuçlar</h2>
+      <div class="row">
+        <button id="csvBtn" class="pri small">Excel için indir (CSV)</button>
+        <button id="copyBtn" class="small">Tabloyu kopyala</button>
+      </div>
+    </div>
+    <div id="expNote" class="note small hidden"></div>
+    <div class="stats" id="stats"></div>
+    <div class="scroll"><table class="stack" id="resTable"></table></div>
+    <p class="small mute" id="missing"></p>
+  </div>
+</section>
+
+<!-- MADDE ANALİZİ -->
+<section id="v-analysis" class="hidden">
+  <div class="card">
+    <h2>Madde analizi</h2>
+    <p class="small mute">Her sorunun doğru cevaplanma oranı. Ayırt edicilik, puanı en yüksek %27 ile en düşük %27 öğrenci grubunun doğru oranları arasındaki farktır. 0,30 ve üzeri iyi, 0,20'nin altı zayıf kabul edilir.</p>
+    <div class="bars" id="bars"></div>
+  </div>
+</section>
+
+<!-- AYARLAR -->
+<section id="v-setup" class="hidden">
+  <div class="grid2">
+    <div class="card">
+      <h2>Sınav ayarları</h2>
+      <label class="f" for="sName">Sınav adı</label>
+      <input id="sName" style="width:100%" placeholder="Örneğin Bilgi Sosyolojisi Final">
+      <div class="row" style="gap:16px">
+        <div><label class="f" for="sN">Soru sayısı</label><select id="sN"></select></div>
+        <div><label class="f" for="sPen">Yanlış cezası</label><select id="sPen"><option value="0">Yok</option><option value="4">4 yanlış 1 doğruyu götürür</option><option value="3">3 yanlış 1 doğruyu götürür</option></select></div>
+      </div>
+      <label class="f" for="sKeyA">A kitapçığı cevap anahtarı</label>
+      <input id="sKeyA" class="keyin" autocomplete="off" placeholder="BDACACEADBCEAEBCBDDE">
+      <div class="small mute" id="kA"></div>
+      <label class="f" for="sKeyB">B kitapçığı cevap anahtarı (isteğe bağlı)</label>
+      <input id="sKeyB" class="keyin" autocomplete="off" placeholder="Boş bırakılırsa herkes A anahtarıyla puanlanır">
+      <div class="small mute" id="kB"></div>
+      <div class="row" style="margin-top:16px">
+        <button id="sSave" class="pri">Kaydet</button>
+        <button id="sDelete">Sınavı sil</button>
+      </div>
+      <div id="sNote" class="note small hidden"></div>
+    </div>
+    <div class="card">
+      <h2>Öğrenci listesi</h2>
+      <p class="small mute">İsteğe bağlı. Her satıra bir öğrenci yazın: numara ve ad soyad, aralarında noktalı virgül, virgül ya da sekme olabilir. Excel'den iki sütunu kopyalayıp buraya yapıştırabilirsiniz.</p>
+      <textarea id="sStudents" placeholder="2021123456; Ayşe Yılmaz&#10;2021123457; Mehmet Kaya"></textarea>
+      <div class="row" style="margin-top:10px">
+        <label class="btn small" for="sFile">CSV ya da TXT dosyası yükle</label>
+        <input id="sFile" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+        <span class="small mute" id="sCount"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- YARDIM -->
+<section id="v-help" class="hidden">
+  <div class="grid2">
+    <div class="card">
+      <h2>Nasıl kullanılır?</h2>
+      <ol>
+        <li>“Sınav ayarları”nda sınavın adını ve cevap anahtarını girin. İsterseniz öğrenci listesini yapıştırın.</li>
+        <li>Cevap formunu yazdırıp soru kâğıdıyla birlikte dağıtın. Öğrenciler numaralarını hem kutulara yazar hem de altındaki yuvarlakları doldurur.</li>
+        <li>Sınavdan sonra “Tara” sekmesinde “Fotoğraf çek”e basın. Kâğıdı düz bir zemine koyun ve dört köşe işareti kadraja girecek biçimde yukarıdan çekin.</li>
+        <li>Uyarısız kâğıtlar kendiliğinden kaydedilir. Turuncu çerçeveli cevapları fotoğrafa bakarak kontrol edip “Kaydet”e basın.</li>
+        <li>“Sonuçlar” sekmesinden tabloyu Excel için indirin.</li>
+      </ol>
+      <p class="small mute">Daha hızlı yol: bütün kâğıtları telefonun kamerasıyla art arda çekin, sonra “Galeriden seç” ile hepsini birden seçin.</p>
+      <p><a class="btn pri" href="optik-cevap-formu.pdf" target="_blank" rel="noopener">Cevap formunu aç (PDF, A4)</a></p>
+      <p class="small mute">Formu %100 ölçekle, “sayfaya sığdır” kapalı olarak yazdırın. Fotokopiyle çoğaltılabilir.</p>
+    </div>
+    <div class="card">
+      <h2>İyi okuma için</h2>
+      <ul>
+        <li>Koyu tükenmez kalem ya da yumuşak kurşun kalem kullanılsın.</li>
+        <li>Gölge düşürmeyin. Gün ışığı ya da tavan ışığı yeterli.</li>
+        <li>Kâğıt kadrajın büyük kısmını kaplasın, ama köşe işaretleri kesilmesin.</li>
+        <li>Uygulama silinmiş işaretleri ve çift işaretlemeyi ayırt eder, emin olmadığı soruları size gösterir.</li>
+      </ul>
+      <p class="small mute">Fotoğraflar hiçbir yere gönderilmez, okuma telefonunuzun içinde yapılır.</p>
+    </div>
+  </div>
+</section>
+</div>
+
+<div id="dlg" class="dialog hidden" role="dialog" aria-modal="true"><div class="card"><p id="dlgText" style="margin-top:0"></p><div class="row"><button id="dlgYes" class="pri">Evet</button><button id="dlgNo">Vazgeç</button></div></div></div>
+
+<footer>Optik Okuma · 20 soruluk A–E cevap formuyla çalışır</footer>
+
+<script src="omr.js"></script>
+<script>if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const OPTS = ['A', 'B', 'C', 'D', 'E'];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// ---------- Depolama: claude.ai veritabanı varsa ona, yoksa bu tarayıcıya ----------
+const LocalStore = {
+  kind: 'local',
+  _g(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  _s(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  async listExams() { return this._g('optik.exams', []); },
+  async saveExam(e) { const a = this._g('optik.exams', []).filter(x => x.id !== e.id); a.push(e); if (!this._s('optik.exams', a)) throw new Error('kayıt yok'); },
+  async deleteExam(id) { this._s('optik.exams', this._g('optik.exams', []).filter(x => x.id !== id)); try { localStorage.removeItem('optik.r.' + id); } catch {} },
+  async listResults(eid) { return this._g('optik.r.' + eid, []); },
+  async saveResult(eid, r) { const a = this._g('optik.r.' + eid, []).filter(x => x.id !== r.id); a.push(r); if (!this._s('optik.r.' + eid, a)) throw new Error('kayıt yok'); },
+  async deleteResult(eid, rid) { this._s('optik.r.' + eid, this._g('optik.r.' + eid, []).filter(x => x.id !== rid)); }
+};
+function DbStore(db, id) {
+  const base = 'data/users/' + id;
+  const strip = o => JSON.parse(JSON.stringify(o));
+  return {
+    kind: 'db',
+    async listExams() { const s = await db.collection(base).get(); return s.docs.filter(d => d.id.startsWith('ex_')).map(d => ({ ...d.data() })); },
+    async saveExam(e) { await db.doc(base + '/ex_' + e.id).set(strip(e)); },
+    async deleteExam(eid) { const rs = await db.doc(base + '/ex_' + eid).collection('r').get(); for (const d of rs.docs) await db.doc(base + '/ex_' + eid).collection('r').doc(d.id).delete(); await db.doc(base + '/ex_' + eid).delete(); },
+    async listResults(eid) { const s = await db.doc(base + '/ex_' + eid).collection('r').get(); return s.docs.map(d => ({ ...d.data() })); },
+    async saveResult(eid, r) { await db.doc(base + '/ex_' + eid).collection('r').doc(r.id).set(strip(r)); },
+    async deleteResult(eid, rid) { await db.doc(base + '/ex_' + eid).collection('r').doc(rid).delete(); }
+  };
+}
+let store = LocalStore;
+
+async function pickStore() {
+  if (!window.claude || typeof window.claude.use !== 'function') return LocalStore;
+  const timeout = new Promise(r => setTimeout(() => r(null), 8000));
+  const got = await Promise.race([(async () => {
+    const db = await window.claude.use('db'); const user = await window.claude.use('user');
+    if (!db || !user) return null;
+    const id = await user.id(); if (!id) return null;
+    const s = DbStore(db, id);
+    await Promise.race([s.listExams(), new Promise((_, j) => setTimeout(() => j(new Error('zaman aşımı')), 10000))]);
+    return s;
+  })().catch(() => null), timeout]);
+  return got || LocalStore;
+}
+
+// ---------- Durum ----------
+const state = { exams: [], exam: null, results: [], view: 'scan', current: null, queue: [], sort: { k: 'no', d: 1 } };
+
+function examN(e) { return Math.max(1, Math.min(20, +e?.n || 20)); }
+function keyFor(e, booklet) { return (booklet === 'B' && e.keyB && e.keyB.replace(/[^A-E]/g, '').length) ? e.keyB : e.keyA; }
+function score(e, r) {
+  const n = examN(e), key = (keyFor(e, r.booklet) || '').toUpperCase();
+  let d = 0, y = 0, b = 0;
+  const per = [];
+  for (let i = 0; i < n; i++) {
+    const a = r.answers[i] || '', k = key[i] || '';
+    if (!a) { b++; per.push('b'); } else if (k && a === k) { d++; per.push('d'); } else { y++; per.push('y'); }
+  }
+  const pen = +e.penalty || 0;
+  const net = pen ? d - y / pen : d;
+  const puan = Math.max(0, Math.round(net * 100 / n * 100) / 100);
+  return { d, y, b, net: Math.round(net * 100) / 100, puan, per };
+}
+function parseStudents(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\r?\n/)) {
+    const parts = line.split(/[;\t,]/).map(s => s.trim()).filter(Boolean);
+    if (!parts.length) continue;
+    let no = '', name = [];
+    for (const p of parts) { if (!no && /^\d{3,}$/.test(p.replace(/\s/g, ''))) no = p.replace(/\s/g, ''); else name.push(p); }
+    if (!no) { const m = line.match(/(\d{4,})/); if (m) { no = m[1]; name = [line.replace(m[1], '').replace(/[;\t,]/g, ' ').trim()]; } }
+    if (no) out.push({ no, name: name.join(' ').replace(/\s+/g, ' ').trim() });
+  }
+  return out;
+}
+function findStudent(e, no) {
+  const list = e?.students || [];
+  if (!no || !list.length) return null;
+  const strip = s => String(s).replace(/^0+/, '');
+  return list.find(s => s.no === no) || list.find(s => strip(s.no) === strip(no)) || null;
+}
+function nearStudents(e, no) {
+  const list = e?.students || []; if (!no) return [];
+  const dist = (a, b) => { if (Math.abs(a.length - b.length) > 1) return 9; const m = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return m[a.length][b.length]; };
+  return list.filter(s => dist(s.no, no) === 1).slice(0, 3);
+}
+
+// ---------- Görünümler ----------
+function show(v) {
+  state.view = v;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v));
+  ['scan', 'results', 'analysis', 'setup', 'help'].forEach(x => $('v-' + x).classList.toggle('hidden', x !== v));
+  if (v === 'results') renderResults();
+  if (v === 'analysis') renderAnalysis();
+  if (v === 'setup') fillSetup();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+
+function ask(text) {
+  return new Promise(res => {
+    $('dlgText').textContent = text; $('dlg').classList.remove('hidden'); $('dlgYes').focus();
+    const done = v => { $('dlg').classList.add('hidden'); $('dlgYes').onclick = $('dlgNo').onclick = null; res(v); };
+    $('dlgYes').onclick = () => done(true); $('dlgNo').onclick = () => done(false);
+  });
+}
+
+function renderExamSelect() {
+  const sel = $('exam');
+  sel.innerHTML = state.exams.length ? state.exams.map(e => `<option value="${esc(e.id)}">${esc(e.name || 'Adsız sınav')}</option>`).join('') : '<option value="">Önce bir sınav oluşturun</option>';
+  if (state.exam) sel.value = state.exam.id;
+}
+$('exam').onchange = async () => { await selectExam($('exam').value); };
+async function selectExam(id) {
+  state.exam = state.exams.find(e => e.id === id) || null;
+  try { localStorage.setItem('optik.last', id || ''); } catch {}
+  state.results = state.exam ? await store.listResults(state.exam.id).catch(() => []) : [];
+  state.current = null; state.queue = []; renderReview(); renderQueue();
+  show(state.view);
+}
+$('newExam').onclick = async () => {
+  const e = { id: uid(), name: 'Yeni sınav', n: 20, keyA: '', keyB: '', penalty: 0, students: [], created: Date.now() };
+  state.exams.push(e); await store.saveExam(e).catch(err => storeFail(err));
+  renderExamSelect(); await selectExam(e.id); show('setup'); $('sName').select();
+};
+
+// ---------- Ayarlar ----------
+$('sN').innerHTML = Array.from({ length: 20 }, (_, i) => `<option>${i + 1}</option>`).join('');
+function cleanKey(s) { return String(s || '').toUpperCase().replace(/[^A-E]/g, ''); }
+function keyInfo(el, out) { const k = cleanKey(el.value), n = +$('sN').value; out.textContent = k.length ? `${k.length}/${n} cevap girildi${k.length !== n ? ' — sayı soru sayısıyla eşleşmiyor' : ''}` : ''; }
+$('sKeyA').oninput = () => keyInfo($('sKeyA'), $('kA'));
+$('sKeyB').oninput = () => keyInfo($('sKeyB'), $('kB'));
+$('sN').onchange = () => { keyInfo($('sKeyA'), $('kA')); keyInfo($('sKeyB'), $('kB')); };
+$('sStudents').oninput = () => { $('sCount').textContent = parseStudents($('sStudents').value).length + ' öğrenci tanındı'; };
+$('sFile').onchange = async () => {
+  const f = $('sFile').files[0]; if (!f) return;
+  let t = await f.text();
+  if (t.includes('\uFFFD')) { try { t = new TextDecoder('windows-1254').decode(await f.arrayBuffer()); } catch {} }
+  $('sStudents').value = t; $('sStudents').oninput(); $('sFile').value = '';
+};
+function fillSetup() {
+  const e = state.exam;
+  $('sSave').disabled = $('sDelete').disabled = !e;
+  if (!e) return;
+  $('sName').value = e.name || ''; $('sN').value = examN(e); $('sPen').value = String(e.penalty || 0);
+  $('sKeyA').value = e.keyA || ''; $('sKeyB').value = e.keyB || '';
+  $('sStudents').value = (e.students || []).map(s => s.no + '; ' + s.name).join('\n');
+  keyInfo($('sKeyA'), $('kA')); keyInfo($('sKeyB'), $('kB')); $('sStudents').oninput();
+  $('sNote').classList.add('hidden');
+}
+$('sSave').onclick = async () => {
+  const e = state.exam; if (!e) return;
+  e.name = $('sName').value.trim() || 'Adsız sınav'; e.n = +$('sN').value; e.penalty = +$('sPen').value;
+  e.keyA = cleanKey($('sKeyA').value); e.keyB = cleanKey($('sKeyB').value);
+  e.students = parseStudents($('sStudents').value); e.updated = Date.now();
+  try { await store.saveExam(e); note('sNote', 'ok', e.keyA.length === e.n ? 'Kaydedildi.' : `Kaydedildi. Anahtarda ${e.keyA.length} cevap var, soru sayısı ${e.n}.`); }
+  catch (err) { storeFail(err); }
+  renderExamSelect();
+};
+$('sDelete').onclick = async () => {
+  const e = state.exam; if (!e) return;
+  if (!await ask(`“${e.name}” sınavı ve ${state.results.length} sonucu silinsin mi? Bu geri alınamaz.`)) return;
+  await store.deleteExam(e.id).catch(storeFail);
+  state.exams = state.exams.filter(x => x.id !== e.id); state.exam = state.exams[0] || null;
+  renderExamSelect(); await selectExam(state.exam?.id || '');
+};
+function note(id, kind, text) { const n = $(id); n.className = 'note small ' + kind; n.textContent = text; n.classList.remove('hidden'); }
+function storeFail(err) { note('storeNote', 'bad', 'Kayıt yapılamadı: ' + (err?.message || err) + '. Sayfayı yenilemeden önce sonuçları dışa aktarın.'); }
+
+// ---------- Görüntü okuma ----------
+const MAXS = 1600;
+async function fileToCanvas(file) {
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+  const W = src.width || src.naturalWidth, H = src.height || src.naturalHeight, s = Math.min(1, MAXS / Math.max(W, H));
+  const c = document.createElement('canvas'); c.width = Math.round(W * s); c.height = Math.round(H * s);
+  const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  x.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+function readCanvas(c) {
+  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+  return OMR.read(OMR.toGray(d.data, c.width, c.height), c.width, c.height);
+}
+
+function drawOverlay(c, r, e, sc) {
+  const x = c.getContext('2d'); const B = OMR.bubbles();
+  const lw = Math.max(2, c.width / 500);
+  x.lineWidth = lw;
+  const pt = (b, o) => OMR.project(r.H, b.x + (o?.dx || 0), b.y + (o?.dy || 0));
+  const rad = (b, o) => { const p = pt(b, o), q = OMR.project(r.H, b.x + b.r + (o?.dx || 0), b.y + (o?.dy || 0)); return Math.hypot(q.x - p.x, q.y - p.y); };
+  const key = (keyFor(e, r.booklet) || '').toUpperCase();
+  const n = examN(e);
+  const flagged = new Set(r.flags.filter(f => f.kind === 'soru').map(f => f.i));
+  for (let i = 0; i < n; i++) {
+    const o = r.offsets?.q[i], a = r.answers[i], k = key[i];
+    B.q[i].forEach((b, j) => {
+      const L = OPTS[j]; let col = null;
+      if (a === L) col = !k ? '#2a7fff' : a === k ? '#14a35f' : '#e0174f';
+      else if (k === L && a !== k) col = '#14a35f';
+      if (!col && !flagged.has(i)) return;
+      const p = pt(b, o), rr = rad(b, o);
+      x.beginPath(); x.arc(p.x, p.y, rr * 1.35, 0, 7);
+      x.strokeStyle = col || '#ff9900'; x.setLineDash(a === L || !col ? [] : [lw * 2, lw * 2]); x.stroke();
+    });
+    if (flagged.has(i)) { const b = B.q[i][4], p = pt(b, o), rr = rad(b, o); x.fillStyle = '#ff9900'; x.beginPath(); x.arc(p.x + rr * 2.6, p.y, rr * 0.55, 0, 7); x.fill(); }
+  }
+  x.setLineDash([]);
+  r.studentNo.split('').forEach((dg, c2) => { if (!/\d/.test(dg)) return; const b = B.id[c2][+dg], p = pt(b, r.offsets?.id[c2]); x.beginPath(); x.arc(p.x, p.y, rad(b) * 1.4, 0, 7); x.strokeStyle = '#2a7fff'; x.stroke(); });
+  x.strokeStyle = '#ff2e7e'; x.lineWidth = lw * 1.5; x.beginPath();
+  r.corners.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath(); x.stroke();
+}
+
+function showCanvas(c) {
+  const v = $('view'); v.width = c.width; v.height = c.height; v.getContext('2d').drawImage(c, 0, 0);
+  v.classList.remove('hidden'); $('shotEmpty').classList.add('hidden'); $('video').classList.add('hidden');
+}
+
+function needsReview(item) {
+  const r = item.res, e = state.exam;
+  if (r.flags.length) return true;
+  if (!r.studentNo) return true;
+  if ((e.students || []).length && !findStudent(e, r.studentNo)) return true;
+  if (state.results.some(x => x.studentNo === r.studentNo)) return true;
+  if (e.keyB && !r.booklet) return true;
+  return false;
+}
+
+async function processFiles(files) {
+  if (!state.exam) { show('setup'); return; }
+  if (!cleanKey(state.exam.keyA)) { note('storeNote', 'warn', 'Önce “Sınav ayarları”nda cevap anahtarını girin. Kâğıtlar yine okunur ama puan hesaplanmaz.'); }
+  const list = Array.from(files); let done = 0, saved = 0, failed = 0;
+  for (const f of list) {
+    $('rCounts').textContent = '';
+    note('liveNote', '', `Okunuyor: ${++done}/${list.length}`);
+    await new Promise(r => setTimeout(r, 30));
+    let c, r;
+    try { c = await fileToCanvas(f); r = readCanvas(c); } catch (err) { r = { ok: false, error: 'Görüntü açılamadı.' }; }
+    if (!r.ok) { failed++; state.queue.push({ id: uid(), name: f.name, error: r.error, canvas: c }); continue; }
+    const item = { id: uid(), res: r, canvas: c, name: f.name };
+    if ($('autoSave').checked && !needsReview(item)) { await saveItem(item, false); saved++; if (list.length === 1) openItem(item, true); }
+    else state.queue.push(item);
+  }
+  const waiting = state.queue.length;
+  note('liveNote', failed ? 'warn' : 'ok', `${list.length} kâğıt işlendi. ${saved} kaydedildi${waiting ? `, ${waiting} kâğıt kontrolünüzü bekliyor` : ''}${failed ? `, ${failed} kâğıt okunamadı` : ''}.`);
+  renderQueue();
+  if (state.queue.length && (!state.current || state.current.saved)) openItem(state.queue[0]);
+}
+$('cam').onchange = () => { processFiles($('cam').files); $('cam').value = ''; };
+$('gal').onchange = () => { processFiles($('gal').files); $('gal').value = ''; };
+
+function renderQueue() {
+  $('queueBox').classList.toggle('hidden', !state.queue.length);
+  $('queue').innerHTML = state.queue.map((q, i) => `<div class="qi" data-i="${i}"><span>${esc(q.res ? (q.res.studentNo || 'Numara okunamadı') : q.name)}</span><span class="pill ${q.res ? 'warn' : 'bad'}">${q.res ? 'kontrol' : 'okunamadı'}</span></div>`).join('');
+  $('queue').querySelectorAll('.qi').forEach(d => d.onclick = () => openItem(state.queue[+d.dataset.i]));
+}
+
+// ---------- İnceleme ----------
+function openItem(item, justSaved) {
+  state.current = item; item.saved = !!justSaved;
+  if (item.canvas) {
+    const c = document.createElement('canvas'); c.width = item.canvas.width; c.height = item.canvas.height; c.getContext('2d').drawImage(item.canvas, 0, 0);
+    if (item.res) drawOverlay(c, { ...item.res, answers: item.answers || item.res.answers, booklet: item.booklet ?? item.res.booklet }, state.exam);
+    showCanvas(c);
+  }
+  if (!item.res && !item.record) { $('reviewBody').classList.add('hidden'); $('reviewEmpty').textContent = item.error + ' Yeniden çekmeyi deneyin.'; $('reviewEmpty').classList.remove('hidden'); return; }
+  if (!item.answers) { item.answers = (item.record?.answers || item.res.answers).slice(); item.studentNo = item.record?.studentNo ?? item.res.studentNo; item.booklet = item.record?.booklet ?? item.res.booklet; }
+  renderReview();
+  if (innerWidth < 800) $('review').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderReview() {
+  const it = state.current, e = state.exam;
+  $('reviewBody').classList.toggle('hidden', !it || !it.answers);
+  $('reviewEmpty').classList.toggle('hidden', !!(it && it.answers));
+  if (!it || !it.answers) { $('reviewEmpty').textContent = 'Henüz okunan kâğıt yok.'; return; }
+  const r = { answers: it.answers, booklet: it.booklet };
+  const n = examN(e), sc = score(e, r), key = (keyFor(e, it.booklet) || '').toUpperCase();
+  $('rScore').textContent = key ? String(sc.puan).replace('.', ',') : '–';
+  $('rCounts').textContent = key ? `${sc.d} doğru · ${sc.y} yanlış · ${sc.b} boş` : 'Cevap anahtarı girilmedi';
+  $('rNo').value = it.studentNo || ''; $('rBook').value = it.booklet || '';
+  const st = findStudent(e, it.studentNo);
+  const near = st ? [] : nearStudents(e, it.studentNo);
+  $('rName').innerHTML = st ? `<span class="pill ok">${esc(st.name || 'Listede var')}</span>` : (e.students || []).length ? `<span class="pill bad">Listede yok</span>${near.length ? ' Belki: ' + near.map(s => `<button class="small" data-no="${esc(s.no)}">${esc(s.no)} ${esc(s.name)}</button>`).join(' ') : ''}` : '';
+  $('rName').querySelectorAll('button[data-no]').forEach(b => b.onclick = () => { it.studentNo = b.dataset.no; renderReview(); });
+  const fq = new Map((it.res?.flags || []).filter(f => f.kind === 'soru').map(f => [f.i, f.flag]));
+  $('rAns').innerHTML = Array.from({ length: n }, (_, i) => {
+    const a = it.answers[i] || '', k = key[i] || '';
+    const cls = !key ? '' : !a ? '' : a === k ? 'ok' : 'bad';
+    return `<button class="ans ${cls} ${fq.has(i) ? 'flag' : ''}" data-i="${i}" title="${fq.has(i) ? esc(fq.get(i)) : ''}"><b>${i + 1}</b>${a === '*' ? 'çift' : esc(a || '–')}</button>`;
+  }).join('');
+  $('rAns').querySelectorAll('.ans').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, cur = it.answers[i] || '', cyc = ['A', 'B', 'C', 'D', 'E', ''];
+    it.answers[i] = cyc[(cyc.indexOf(cur === '*' ? '' : cur) + 1) % cyc.length]; it.edited = true; renderReview();
+  });
+  const msgs = [];
+  const fl = it.res?.flags || [];
+  const qf = fl.filter(f => f.kind === 'soru');
+  if (qf.length) msgs.push(`Turuncu çerçeveli ${qf.length} soruya fotoğraftan bakın (${qf.map(f => (f.i + 1) + '. ' + ({ 'çoklu': 'çift işaret', 'silinti': 'silinti olabilir', 'zayıf': 'açık işaret', 'belirsiz': 'belirsiz' }[f.flag] || f.flag)).join(', ')}).`);
+  if (fl.some(f => f.kind === 'no')) msgs.push('Öğrenci numarasında okunamayan ya da boş hane var. Kutulara yazılan numarayla karşılaştırın.');
+  if (fl.some(f => f.kind === 'köşe')) msgs.push('Bir köşe işareti görünmüyordu, konumu tahmin edildi. Çerçeve kâğıda oturmuyorsa yeniden çekin.');
+  if (fl.some(f => f.kind === 'kitapçık')) msgs.push('Kitapçık türü net okunamadı.');
+  if (e.keyB && !it.booklet) msgs.push('Kitapçık türü seçilmedi, A anahtarı kullanılıyor.');
+  const dup = state.results.find(x => x.studentNo === it.studentNo && x.id !== it.record?.id);
+  if (dup) msgs.push(`Bu numara daha önce okundu (puan ${String(score(e, dup).puan).replace('.', ',')}). Kaydederseniz eski kaydın yerine geçer.`);
+  $('rFlags').innerHTML = msgs.map(m => `<div class="note warn">${esc(m)}</div>`).join('');
+  $('rSave').textContent = it.saved ? 'Kaydedildi' : 'Kaydet'; $('rSave').disabled = !!it.saved && !it.edited;
+  $('rDelete').classList.toggle('hidden', !it.record);
+}
+$('rNo').oninput = () => { if (!state.current) return; state.current.studentNo = $('rNo').value.replace(/\D/g, ''); state.current.edited = true; renderReview(); $('rNo').focus(); $('rNo').setSelectionRange(99, 99); };
+$('rBook').onchange = () => { if (!state.current) return; state.current.booklet = $('rBook').value; state.current.edited = true; openItem(state.current); };
+
+async function saveItem(it, fromReview) {
+  const e = state.exam;
+  const studentNo = it.answers ? it.studentNo : it.res.studentNo;
+  const rec = {
+    id: it.record?.id || uid(), studentNo: studentNo || '', booklet: (it.answers ? it.booklet : it.res.booklet) || '',
+    answers: (it.answers || it.res.answers).slice(0, 20), flags: (it.res?.flags || it.record?.flags || []).map(f => ({ kind: f.kind, i: f.i, flag: f.flag })),
+    edited: !!it.edited || !!it.record?.edited, scannedAt: it.record?.scannedAt || Date.now(), updatedAt: Date.now()
+  };
+  const dups = state.results.filter(x => x.studentNo === rec.studentNo && x.id !== rec.id && rec.studentNo);
+  try {
+    for (const d of dups) await store.deleteResult(e.id, d.id);
+    await store.saveResult(e.id, rec);
+  } catch (err) { storeFail(err); return false; }
+  state.results = state.results.filter(x => x.id !== rec.id && !dups.includes(x)); state.results.push(rec);
+  it.record = rec; it.saved = true; it.edited = false;
+  state.queue = state.queue.filter(q => q !== it); renderQueue();
+  return true;
+}
+$('rSave').onclick = async () => {
+  const it = state.current; if (!it) return;
+  if (!it.studentNo && !await ask('Öğrenci numarası boş. Yine de kaydedilsin mi?')) return;
+  if (await saveItem(it, true)) {
+    renderReview();
+    if (state.queue.length) openItem(state.queue[0]);
+  }
+};
+$('rDiscard').onclick = () => {
+  const it = state.current; if (!it) return;
+  state.queue = state.queue.filter(q => q !== it); renderQueue();
+  state.current = null; renderReview();
+  if (state.queue.length) openItem(state.queue[0]); else { $('view').classList.add('hidden'); $('shotEmpty').classList.remove('hidden'); }
+};
+$('rDelete').onclick = async () => {
+  const it = state.current; if (!it?.record) return;
+  if (!await ask('Bu öğrencinin kaydı silinsin mi?')) return;
+  await store.deleteResult(state.exam.id, it.record.id).catch(storeFail);
+  state.results = state.results.filter(x => x.id !== it.record.id); state.current = null; renderReview(); show('results');
+};
+
+// ---------- Canlı kamera (yalnız izin verilen sayfalarda çalışır) ----------
+let live = null;
+$('liveBtn').onclick = async () => {
+  if (live) { stopLive(); return; }
+  if (!state.exam) { show('setup'); return; }
+  if (!navigator.mediaDevices?.getUserMedia) { note('liveNote', 'warn', 'Bu sayfada canlı kamera açılamıyor. “Fotoğraf çek” düğmesi telefonun kamerasını açar.'); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    const v = $('video'); v.srcObject = stream; await v.play();
+    v.classList.remove('hidden'); $('view').classList.add('hidden'); $('shotEmpty').classList.add('hidden');
+    live = { stream, last: '', busy: false, timer: setInterval(liveTick, 450) };
+    $('liveBtn').textContent = 'Kamerayı kapat';
+    note('liveNote', '', 'Kâğıdı kadraja alın. Dört köşe bulununca kâğıt kendiliğinden okunur.');
+  } catch (err) {
+    note('liveNote', 'warn', 'Canlı kamera açılamadı (bu sayfada kamera izni yok ya da reddedildi). “Fotoğraf çek” düğmesini kullanın.');
+  }
+};
+function stopLive() { if (!live) return; clearInterval(live.timer); live.stream.getTracks().forEach(t => t.stop()); live = null; $('video').classList.add('hidden'); $('liveBtn').textContent = 'Canlı kamera'; }
+async function liveTick() {
+  if (!live || live.busy) return; const v = $('video'); if (!v.videoWidth) return;
+  live.busy = true;
+  try {
+    const s = Math.min(1, MAXS / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, c.width, c.height);
+    const r = readCanvas(c);
+    if (r.ok) {
+      const sig = r.studentNo + '|' + r.answers.join('');
+      if (sig === live.prev && sig !== live.last) {
+        live.last = sig; navigator.vibrate?.(80);
+        const item = { id: uid(), res: r, canvas: c, name: 'canlı' };
+        if ($('autoSave').checked && !needsReview(item)) { await saveItem(item); note('liveNote', 'ok', `${r.studentNo} kaydedildi. Sıradaki kâğıdı gösterin.`); openItem(item, true); $('video').classList.remove('hidden'); $('view').classList.add('hidden'); }
+        else { state.queue.push(item); renderQueue(); note('liveNote', 'warn', `${r.studentNo || 'Numarasız kâğıt'} kontrol listesine eklendi.`); }
+      }
+      live.prev = sig;
+    }
+  } finally { if (live) live.busy = false; }
+}
+
+// ---------- Sonuçlar ----------
+function rows() {
+  const e = state.exam;
+  return state.results.map(r => { const sc = score(e, r), st = findStudent(e, r.studentNo); return { r, sc, name: st?.name || '', inList: !!st }; });
+}
+function renderResults() {
+  const e = state.exam;
+  if (!e) { $('resTable').innerHTML = ''; $('stats').innerHTML = '<p class="mute">Önce bir sınav oluşturun.</p>'; return; }
+  const R = rows(), n = examN(e);
+  const ps = R.map(x => x.sc.puan);
+  const avg = ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
+  const fmt = v => (Math.round(v * 100) / 100).toString().replace('.', ',');
+  $('stats').innerHTML = [['Okunan', R.length], ['Ortalama', ps.length ? fmt(avg) : '–'], ['En yüksek', ps.length ? fmt(Math.max(...ps)) : '–'], ['En düşük', ps.length ? fmt(Math.min(...ps)) : '–'], ['Kontrol edilen', R.filter(x => x.r.edited).length]].map(([k, v]) => `<div class="stat"><span class="small mute">${k}</span><b>${v}</b></div>`).join('');
+  const k = state.sort.k, d = state.sort.d;
+  const val = x => ({ no: x.r.studentNo, name: x.name, book: x.r.booklet, dg: x.sc.d, yn: x.sc.y, bs: x.sc.b, puan: x.sc.puan })[k];
+  R.sort((a, b) => { const va = val(a), vb = val(b); return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'tr')) * d; });
+  const head = [['no', 'Öğrenci no'], ['name', 'Ad soyad'], ['book', 'Kitapçık'], ['dg', 'Doğru'], ['yn', 'Yanlış'], ['bs', 'Boş'], ['puan', 'Puan']];
+  $('resTable').innerHTML = `<thead><tr>${head.map(([kk, t]) => `<th data-k="${kk}">${t}${kk === k ? (d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr></thead><tbody>` +
+    (R.length ? R.map(x => `<tr class="click" data-id="${esc(x.r.id)}"><td>${esc(x.r.studentNo || '—')}${x.r.flags.length && !x.r.edited ? ' <span class="pill warn">uyarı</span>' : ''}</td><td>${esc(x.name)}${(e.students || []).length && !x.inList ? '<span class="pill bad">listede yok</span>' : ''}</td><td>${esc(x.r.booklet)}</td><td class="n">${x.sc.d}</td><td class="n">${x.sc.y}</td><td class="n">${x.sc.b}</td><td class="n"><b>${fmt(x.sc.puan)}</b></td></tr>`).join('') : `<tr><td colspan="7" class="mute">Bu sınav için henüz sonuç yok.</td></tr>`) + '</tbody>';
+  $('resTable').querySelectorAll('th').forEach(th => th.onclick = () => { state.sort = { k: th.dataset.k, d: state.sort.k === th.dataset.k ? -state.sort.d : 1 }; renderResults(); });
+  $('resTable').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => {
+    const rec = state.results.find(x => x.id === tr.dataset.id);
+    const item = { id: rec.id, record: rec, answers: rec.answers.slice(), studentNo: rec.studentNo, booklet: rec.booklet, res: { flags: rec.flags }, saved: true };
+    show('scan'); $('view').classList.add('hidden'); $('shotEmpty').classList.remove('hidden'); state.current = item; item.saved = true; renderReview();
+  });
+  const seen = new Set(state.results.map(r => r.studentNo));
+  const miss = (e.students || []).filter(s => !seen.has(s.no) && !state.results.some(r => findStudent(e, r.studentNo) === s));
+  $('missing').textContent = miss.length ? `Listede olup kâğıdı okunmayan ${miss.length} öğrenci var. Dışa aktarılan dosyada “Okunmadı” diye görünürler.` : '';
+}
+function csvText(sep) {
+  const e = state.exam, n = examN(e), R = rows().sort((a, b) => String(a.r.studentNo).localeCompare(String(b.r.studentNo)));
+  const q = v => { const s = String(v ?? ''); return /[";\t,\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const num = v => String(v).replace('.', ',');
+  const head = ['Öğrenci No', 'Ad Soyad', 'Kitapçık', 'Doğru', 'Yanlış', 'Boş', 'Net', 'Puan', 'Durum'].concat(Array.from({ length: n }, (_, i) => 'S' + (i + 1)));
+  const lines = [head.map(q).join(sep)];
+  R.forEach(x => lines.push([x.r.studentNo, x.name, x.r.booklet, x.sc.d, x.sc.y, x.sc.b, num(x.sc.net), num(x.sc.puan), x.r.edited ? 'Elle düzeltildi' : x.r.flags.length ? 'Uyarılı' : 'Okundu'].concat(x.r.answers.slice(0, n).map(a => a === '*' ? 'çift' : a)).map(q).join(sep)));
+  const seen = new Set(R.filter(x => x.inList).map(x => findStudent(e, x.r.studentNo)?.no));
+  (e.students || []).filter(s => !seen.has(s.no)).forEach(s => lines.push([s.no, s.name, '', '', '', '', '', '', 'Okunmadı'].map(q).join(sep)));
+  const key = ['', 'Cevap anahtarı A', '', '', '', '', '', '', ''].concat((e.keyA || '').split('').slice(0, n));
+  lines.push(''); lines.push(key.map(q).join(sep));
+  if (e.keyB) lines.push(['', 'Cevap anahtarı B', '', '', '', '', '', '', ''].concat(e.keyB.split('').slice(0, n)).map(q).join(sep));
+  return lines.join('\r\n');
+}
+$('csvBtn').onclick = async () => {
+  const e = state.exam; if (!e) return;
+  const name = (e.name || 'sonuclar').replace(/[^\wçğıöşüÇĞİÖŞÜ -]/g, '').trim().replace(/\s+/g, '_') + '.csv';
+  const text = '\uFEFF' + csvText(';');
+  try {
+    const dl = window.claude?.use ? await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 1500))]) : null;
+    if (dl) { await dl.save({ filename: name, data: new Blob([text], { type: 'text/csv;charset=utf-8' }) }); note('expNote', 'ok', name + ' indirildi. Excel\'de çift tıklayarak açabilirsiniz.'); return; }
+  } catch (err) { note('expNote', 'warn', 'İndirme onaylanmadı. “Tabloyu kopyala” ile Excel\'e yapıştırabilirsiniz.'); return; }
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    note('expNote', 'ok', name + ' indirildi. Dosya inmediyse “Tabloyu kopyala” düğmesini kullanın.');
+  } catch { note('expNote', 'warn', 'Bu sayfada dosya indirilemiyor. “Tabloyu kopyala” ile Excel\'e yapıştırabilirsiniz.'); }
+};
+$('copyBtn').onclick = async () => {
+  if (!state.exam) return;
+  try { await navigator.clipboard.writeText(csvText('\t')); note('expNote', 'ok', 'Tablo kopyalandı. Excel\'de boş bir sayfaya yapıştırın.'); }
+  catch { note('expNote', 'warn', 'Kopyalanamadı. Tarayıcı panoya erişime izin vermedi.'); }
+};
+addEventListener('claude:export', ev => { if (!state.exam) return; ev.detail.setRows('#resTable', rows().map(x => ({ 'Öğrenci no': x.r.studentNo, 'Ad soyad': x.name, 'Kitapçık': x.r.booklet, 'Doğru': x.sc.d, 'Yanlış': x.sc.y, 'Boş': x.sc.b, 'Puan': x.sc.puan, 'Cevaplar': x.r.answers.join('') }))); });
+
+// ---------- Madde analizi ----------
+function renderAnalysis() {
+  const e = state.exam, box = $('bars');
+  if (!e || !state.results.length) { box.innerHTML = '<p class="mute">Analiz için önce kâğıt okutun.</p>'; return; }
+  const n = examN(e), R = rows().sort((a, b) => b.sc.puan - a.sc.puan), g = Math.max(1, Math.round(R.length * 0.27));
+  const top = R.slice(0, g), bot = R.slice(-g);
+  const corr = (x, i) => x.sc.per[i] === 'd';
+  box.innerHTML = Array.from({ length: n }, (_, i) => {
+    const p = R.filter(x => corr(x, i)).length / R.length;
+    const D = R.length >= 6 ? top.filter(x => corr(x, i)).length / g - bot.filter(x => corr(x, i)).length / g : null;
+    const cnt = OPTS.map(o => R.filter(x => x.r.answers[i] === o).length), blank = R.filter(x => !x.r.answers[i]).length;
+    const keyA = (e.keyA || '')[i] || '';
+    return `<div class="bar"><b>${i + 1}.</b><div><div class="track"><i class="${p < 0.3 ? 'lo' : ''}" style="width:${Math.round(p * 100)}%"></i></div><div class="small mute">%${Math.round(p * 100)} doğru${D !== null ? ` · ayırt edicilik ${D.toFixed(2).replace('.', ',')}` : ''}</div></div><div class="small opts">${OPTS.map((o, j) => `<span style="${o === keyA ? 'font-weight:700;color:var(--ok)' : ''}">${o}:${cnt[j]}</span>`).join(' ')} · boş:${blank}</div></div>`;
+  }).join('') + (R.length < 6 ? '<p class="small mute">Ayırt edicilik en az 6 kâğıtla hesaplanır.</p>' : '');
+}
+
+// ---------- Başlangıç ----------
+(async () => {
+  store = await pickStore();
+  if (store.kind === 'local') {
+    let ok = true; try { localStorage.setItem('optik.t', '1'); localStorage.removeItem('optik.t'); } catch { ok = false; }
+    note('storeNote', ok ? '' : 'warn', ok ? 'Sınavlar ve sonuçlar bu tarayıcıda saklanır. Telefonu değiştirmeden önce sonuçları dışa aktarın.' : 'Bu tarayıcı veri saklamaya izin vermiyor. Sayfayı kapatmadan sonuçları dışa aktarın.');
+  } else {
+    note('storeNote', '', 'Sınavlar ve sonuçlar Claude hesabınızda saklanır. Telefonda okuttuğunuz kâğıtları bilgisayarda da görebilirsiniz.');
+  }
+  state.exams = (await store.listExams().catch(() => [])).sort((a, b) => (a.created || 0) - (b.created || 0));
+  let last = ''; try { last = localStorage.getItem('optik.last') || ''; } catch {}
+  renderExamSelect();
+  await selectExam((state.exams.find(e => e.id === last) || state.exams[0])?.id || '');
+  if (!state.exams.length) { note('storeNote', '', 'Başlamak için “Yeni sınav”a basın ve cevap anahtarını girin.'); }
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

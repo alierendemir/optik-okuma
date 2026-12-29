@@ -8,6 +8,15 @@
 <meta name="apple-mobile-web-app-title" content="Optik Okuma">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Optik Okuma</title>
+<meta name="description" content="Telefonla optik cevap formu okuyup puanlayan ücretsiz uygulama. Cevap anahtarı, A/B kitapçığı, yanlış cezası, öğrenci listesi, Excel çıktısı ve madde analizi. Fotoğraflar telefondan çıkmaz.">
+<meta name="author" content="Ali Eren Demir">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Optik Okuma">
+<meta property="og:description" content="Telefonla optik cevap formu okuyup puanlayan ücretsiz uygulama. Cevap anahtarı, A/B kitapçığı, yanlış cezası, öğrenci listesi, Excel çıktısı ve madde analizi. Fotoğraflar telefondan çıkmaz.">
+<meta property="og:url" content="https://alierendemir.github.io/optik-okuma/">
+<meta property="og:image" content="https://alierendemir.github.io/optik-okuma/icon-512.png">
+<meta property="og:locale" content="tr_TR">
+<meta name="twitter:card" content="summary">
 <meta name="claude:search" content="Telefonla sınav kâğıdı okuyan optik form uygulaması. Cevap anahtarı girilir, öğrencilerin doldurduğu cevap formunun fotoğrafı çekilir, uygulama puanı ve yanlış soruları gösterir, sonuçları Excel'e aktarır. ZipGrade benzeri optik okuyucu, madde analizi ve öğrenci listesiyle eşleştirme içerir.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -147,6 +156,7 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
 
 <div id="storeNote" class="note small hidden"></div>
 
+<main id="icerik">
 <!-- TARA -->
 <section id="v-scan">
   <div class="grid2">
@@ -250,7 +260,7 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
     <div class="card">
       <h2>Öğrenci listesi</h2>
       <p class="small mute">İsteğe bağlı. Her satıra bir öğrenci yazın: numara ve ad soyad, aralarında noktalı virgül, virgül ya da sekme olabilir. Excel'den iki sütunu kopyalayıp buraya yapıştırabilirsiniz.</p>
-      <textarea id="sStudents" placeholder="2021123456; Ayşe Yılmaz&#10;2021123457; Mehmet Kaya"></textarea>
+      <textarea id="sStudents" aria-label="Öğrenci listesi" placeholder="2021123456; Ayşe Yılmaz&#10;2021123457; Mehmet Kaya"></textarea>
       <div class="row" style="margin-top:10px">
         <label class="btn small" for="sFile">CSV ya da TXT dosyası yükle</label>
         <input id="sFile" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
@@ -314,7 +324,9 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
       <p class="dev" style="margin-bottom:0">Geliştiren: Ali Eren Demir</p>
     </div>
   </div>
+  <div class="card" style="margin-top:16px" data-aed-uygulamalar="optik-okuma" data-hitap="siz"></div>
 </section>
+</main>
 </div>
 
 <div id="dlg" class="dialog hidden" role="dialog" aria-modal="true"><div class="card"><p id="dlgText" style="margin-top:0"></p><div class="row"><button id="dlgYes" class="pri">Evet</button><button id="dlgNo">Vazgeç</button></div></div></div>
@@ -326,6 +338,7 @@ footer{padding:24px 16px 40px;color:var(--mute);font-size:13px;text-align:center
 
 <script src="omr.js?v=3"></script>
 <script src="form.js?v=3"></script>
+<script src="aed-uygulamalar.js?v=1" defer></script>
 <script>if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 <script>
 {
